@@ -1,0 +1,3334 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+<meta name="theme-color" content="#4f6ef7">
+<meta name="description" content="记录你平时看到的心动产品：拍照、写描述、标价格、比价、云端同步。">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="apple-mobile-web-app-title" content="产品记录">
+<title>产品记录工作台</title>
+<style>
+  :root {
+    --bg: #f4f6fb;
+    --card: #ffffff;
+    --card2: #f7f8fc;
+    --text: #1c2333;
+    --text2: #5a6478;
+    --text3: #8a93a6;
+    --primary: #4f6ef7;
+    --primary-dark: #3b58d6;
+    --primary-soft: #eaf0ff;
+    --danger: #e5484d;
+    --danger-soft: #fdecec;
+    --success: #30a46c;
+    --success-soft: #e2f5ec;
+    --border: #e8ecf3;
+    --shadow: 0 2px 12px rgba(28,35,51,.06);
+    --shadow-lg: 0 8px 30px rgba(28,35,51,.12);
+    --radius: 16px;
+    --radius-sm: 12px;
+    --navbar-h: 60px;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root {
+      --bg: #12141c;
+      --card: #1c1f2b;
+      --card2: #232735;
+      --text: #eef0f6;
+      --text2: #a6adc0;
+      --text3: #6d7588;
+      --primary: #6d87ff;
+      --primary-dark: #5270f5;
+      --primary-soft: #242c4a;
+      --danger: #ff6b70;
+      --danger-soft: #3a2226;
+      --success: #4cc38a;
+      --success-soft: #1d3329;
+      --border: #2b3040;
+      --shadow: 0 2px 12px rgba(0,0,0,.3);
+      --shadow-lg: 0 8px 30px rgba(0,0,0,.4);
+    }
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; height: 100%; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "PingFang SC",
+      "Hiragino Sans GB", "Microsoft YaHei", sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    -webkit-font-smoothing: antialiased;
+    overflow: hidden;
+  }
+
+  /* ============ 通用 ============ */
+  .hidden { display: none !important; }
+  /* 真实 file input：移到可视区外而非 display:none，保证 iOS label 触发可靠 */
+  .file-input-hidden {
+    position: fixed; left: -9999px; top: 0; width: 1px; height: 1px;
+    opacity: 0; pointer-events: none; z-index: -1;
+  }
+  button { font-family: inherit; cursor: pointer; border: none; background: none; color: inherit; }
+  button:disabled { opacity: .45; cursor: default; }
+  input, textarea, select { font-family: inherit; color: var(--text); }
+
+  /* 顶部导航 */
+  .navbar {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 50;
+    height: var(--navbar-h);
+    padding: env(safe-area-inset-top) 12px 0;
+    display: flex; align-items: center; gap: 8px;
+    background: var(--card);
+    border-bottom: 1px solid var(--border);
+  }
+  .navbar .title {
+    flex: 1; font-size: 17px; font-weight: 700;
+    display: flex; align-items: center; gap: 8px;
+    overflow: hidden; white-space: nowrap; text-overflow: ellipsis;
+  }
+  .navbar .title .logo {
+    width: 26px; height: 26px; border-radius: 8px; flex-shrink: 0;
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 15px;
+  }
+  .nav-btn {
+    width: 40px; height: 40px; border-radius: 12px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 20px; color: var(--text2);
+    transition: background .15s;
+  }
+  .nav-btn:active { background: var(--card2); }
+  .nav-text-btn {
+    padding: 8px 14px; border-radius: 10px; font-size: 15px; font-weight: 600;
+    background: var(--primary); color: #fff;
+  }
+  .nav-text-btn:active { background: var(--primary-dark); }
+
+  /* 页面容器 */
+  .page { position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 10; }
+  .page-inner {
+    height: 100%;
+    overflow-y: auto;
+    -webkit-overflow-scrolling: touch;
+    padding-top: calc(var(--navbar-h) + env(safe-area-inset-top));
+    padding-bottom: calc(24px + env(safe-area-inset-bottom));
+  }
+  .page-view {
+    position: absolute; top: 0; left: 0; right: 0; bottom: 0;
+    visibility: hidden; opacity: 0; transform: translateX(24px);
+    transition: opacity .22s ease, transform .22s ease;
+  }
+  .page-view.active {
+    visibility: visible; opacity: 1; transform: translateX(0);
+  }
+
+  /* ============ 列表页 ============ */
+  .list-toolbar {
+    position: sticky; top: 0; z-index: 5;
+    background: var(--bg);
+    padding: 10px 16px 8px;
+  }
+  .search-wrap { position: relative; }
+  .search-wrap input {
+    width: 100%; padding: 11px 14px 11px 40px;
+    border-radius: 12px; border: 1px solid var(--border);
+    background: var(--card); font-size: 15px; outline: none;
+    transition: border-color .15s;
+  }
+  .search-wrap input:focus { border-color: var(--primary); }
+  .search-wrap .icon {
+    position: absolute; left: 13px; top: 50%; transform: translateY(-50%);
+    color: var(--text3); font-size: 15px;
+  }
+  .search-wrap .clear {
+    position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+    width: 24px; height: 24px; border-radius: 50%;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; color: var(--text3); background: var(--card2);
+  }
+
+  .chips {
+    display: flex; gap: 8px; overflow-x: auto; padding: 12px 16px 4px;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: none;
+  }
+  .chips::-webkit-scrollbar { display: none; }
+  .chip {
+    padding: 7px 14px; border-radius: 20px; font-size: 13px; font-weight: 600;
+    background: var(--card); color: var(--text2); border: 1px solid var(--border);
+    white-space: nowrap; flex-shrink: 0;
+  }
+  .chip.on { background: var(--primary); color: #fff; border-color: var(--primary); }
+
+  /* 产品卡片网格 */
+  .grid {
+    display: grid; gap: 12px; padding: 10px 16px 20px;
+    grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  }
+  .pcard {
+    background: var(--card); border-radius: var(--radius);
+    box-shadow: var(--shadow); overflow: hidden; cursor: pointer;
+    transition: transform .12s;
+  }
+  .pcard:active { transform: scale(.97); }
+  .thumb-wrap { position: relative; }
+  .pcard .thumb {
+    height: 132px; width: 100%; object-fit: contain;
+    background: var(--card2); display: block;
+    border-bottom: 1px solid var(--border);
+  }
+  .pcard .thumb.ph {
+    background: linear-gradient(135deg, var(--primary-soft), var(--card2));
+    display: flex; align-items: center; justify-content: center;
+    font-size: 34px;
+  }
+  /* 批量模式选中角标 */
+  .batch-check {
+    position: absolute; top: 8px; right: 8px;
+    width: 24px; height: 24px; border-radius: 50%;
+    background: rgba(255,255,255,.9); border: 2px solid #9aa3b8;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 13px; color: #fff; font-weight: 700;
+  }
+  .batch-check.on { background: var(--primary); border-color: var(--primary); }
+  .pcard.batch { opacity: .92; }
+  .pcard .body { padding: 10px 12px 12px; }
+  .pcard .name {
+    font-size: 14px; font-weight: 700; line-height: 1.3;
+    overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+  }
+  .pcard .price { font-size: 15px; font-weight: 700; color: var(--primary); margin-top: 6px; }
+  .pcard .meta {
+    font-size: 11px; color: var(--text3); margin-top: 5px;
+    display: flex; align-items: center; gap: 4px;
+  }
+  .pcard .tags-row { display: flex; gap: 4px; margin-top: 7px; flex-wrap: wrap; }
+  .tag {
+    font-size: 11px; font-weight: 600; color: var(--primary);
+    background: var(--primary-soft); padding: 2px 8px; border-radius: 6px;
+  }
+
+  /* 空状态 */
+  .empty { text-align: center; padding: 70px 30px; color: var(--text3); }
+  .empty .emoji { font-size: 60px; margin-bottom: 16px; }
+  .empty .t { font-size: 17px; font-weight: 700; color: var(--text2); margin-bottom: 6px; }
+  .empty .s { font-size: 13px; line-height: 1.7; }
+
+  /* 悬浮按钮 */
+  .fab {
+    position: fixed; right: 20px; bottom: calc(24px + env(safe-area-inset-bottom));
+    z-index: 40; width: 58px; height: 58px; border-radius: 50%;
+    background: linear-gradient(135deg, var(--primary), var(--primary-dark));
+    color: #fff; font-size: 28px;
+    box-shadow: 0 6px 20px rgba(79,110,247,.45);
+    display: flex; align-items: center; justify-content: center;
+    transition: transform .15s;
+  }
+  .fab:active { transform: scale(.92); }
+  /* 批量入口：小一号，错开在新增按钮左侧，中性色 */
+  #fab-batch {
+    right: 88px; width: 50px; height: 50px;
+    bottom: calc(28px + env(safe-area-inset-bottom));
+    font-size: 22px;
+    background: linear-gradient(135deg, #64748f, #475569);
+    box-shadow: 0 6px 20px rgba(71,85,105,.4);
+  }
+  @media (prefers-color-scheme: dark) {
+    #fab-batch { background: linear-gradient(135deg, #475569, #334155); }
+  }
+
+  /* 批量操作底栏 */
+  #batch-bar {
+    position: fixed; left: 0; right: 0; z-index: 60;
+    bottom: 0;
+    padding: 10px 14px calc(10px + env(safe-area-inset-bottom));
+    background: var(--card);
+    border-top: 1px solid var(--border);
+    display: flex; align-items: center; gap: 10px;
+    box-shadow: 0 -4px 20px rgba(28,35,51,.08);
+  }
+  .bb-exit {
+    width: 36px; height: 36px; border-radius: 10px; flex-shrink: 0;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 17px; color: var(--text2); background: var(--card2);
+  }
+  .bb-count { font-size: 14px; font-weight: 700; }
+  .bb-spacer { flex: 1; }
+  .bb-btn {
+    padding: 9px 12px; border-radius: 10px; font-size: 13px; font-weight: 700;
+    background: var(--primary-soft); color: var(--primary);
+    display: flex; align-items: center; gap: 4px; white-space: nowrap;
+  }
+  .bb-btn.danger { background: var(--danger-soft); color: var(--danger); }
+
+  /* ============ 表单页 ============ */
+  .form-wrap { padding: 16px 16px 40px; max-width: 640px; margin: 0 auto; }
+  .field { margin-bottom: 20px; }
+  .field > label {
+    display: block; font-size: 13px; font-weight: 700; color: var(--text2);
+    margin-bottom: 8px;
+  }
+  .field > label .req { color: var(--danger); }
+  .field input, .field textarea, .field select {
+    width: 100%; padding: 13px 14px;
+    border: 1px solid var(--border); border-radius: var(--radius-sm);
+    background: var(--card); font-size: 15px; outline: none;
+    transition: border-color .15s;
+  }
+  .field input:focus, .field textarea:focus, .field select:focus { border-color: var(--primary); }
+  .field textarea { resize: vertical; min-height: 90px; line-height: 1.6; }
+  .field .hint { font-size: 11px; color: var(--text3); margin-top: 6px; line-height: 1.5; }
+  .price-row { display: flex; gap: 10px; }
+  .price-row .p-main { flex: 1; }
+  .price-row .p-cur { width: 82px; flex-shrink: 0; }
+  .price-row .p-cur select { padding-left: 10px; padding-right: 6px; text-align: center; }
+
+  /* 图片网格 */
+  .img-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+  .img-item {
+    position: relative; aspect-ratio: 1; border-radius: var(--radius-sm);
+    overflow: hidden; background: var(--card2);
+    touch-action: none; user-select: none; -webkit-user-select: none;
+  }
+  .img-item img { width: 100%; height: 100%; object-fit: cover; pointer-events: none; }
+  .img-item .rm {
+    position: absolute; top: 6px; right: 6px; width: 26px; height: 26px;
+    border-radius: 50%; background: rgba(0,0,0,.55); color: #fff;
+    font-size: 14px; display: flex; align-items: center; justify-content: center;
+  }
+  .img-item .is-main {
+    position: absolute; bottom: 6px; left: 6px; font-size: 10px; font-weight: 700;
+    background: rgba(0,0,0,.55); color: #fff; padding: 2px 7px; border-radius: 6px;
+  }
+  .img-add {
+    aspect-ratio: 1; border-radius: var(--radius-sm);
+    border: 2px dashed var(--border); background: var(--card);
+    color: var(--text3); font-size: 12px; font-weight: 600;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
+  }
+  .img-add .plus { font-size: 30px; color: var(--primary); line-height: 1; }
+  .img-add:active { border-color: var(--primary); background: var(--primary-soft); }
+  /* 拖拽排序状态 */
+  .img-item.dragging { opacity: .25; }
+  .img-item.drag-neighbor { transition: transform .18s ease; z-index: 1; }
+  .drag-ghost {
+    position: fixed; z-index: 999; pointer-events: none;
+    border-radius: var(--radius-sm); overflow: hidden;
+    box-shadow: var(--shadow-lg); opacity: .95;
+  }
+  .drag-ghost img { width: 100%; height: 100%; object-fit: cover; }
+
+  /* 标签 */
+  .tag-edit-row { display: flex; gap: 8px; }
+  .tag-edit-row input { flex: 1; }
+  .tag-edit-row button {
+    padding: 0 16px; border-radius: var(--radius-sm);
+    background: var(--primary-soft); color: var(--primary);
+    font-size: 14px; font-weight: 700;
+  }
+  #f-tags { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+  .tag-editable {
+    display: inline-flex; align-items: center; gap: 6px;
+    font-size: 13px; font-weight: 600; color: var(--primary);
+    background: var(--primary-soft); padding: 6px 8px 6px 12px; border-radius: 8px;
+  }
+  .tag-editable .x { font-size: 12px; color: var(--text3); padding: 2px 4px; }
+
+  /* 历史价格 */
+  .hist-inputs { display: flex; gap: 8px; }
+  .hist-inputs input[type="date"] { flex: 1.1; }
+  .hist-inputs input[type="text"] { flex: 1; }
+  .hist-inputs button {
+    padding: 0 14px; border-radius: var(--radius-sm);
+    background: var(--primary-soft); color: var(--primary);
+    font-size: 14px; font-weight: 700; flex-shrink: 0;
+  }
+  #f-history-list { margin-top: 4px; }
+  .hist-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 9px 12px; background: var(--card2);
+    border-radius: 10px; margin-top: 8px; font-size: 13px;
+  }
+  .hist-date { color: var(--text2); white-space: nowrap; }
+  .hist-price { flex: 1; font-weight: 700; }
+  .hist-rm { color: var(--danger); font-size: 14px; padding: 4px 6px; }
+  .hist-empty { font-size: 12px; color: var(--text3); padding: 4px 2px; }
+
+  /* 规格书 */
+  .doc-upload-btn {
+    display: flex; align-items: center; justify-content: center; gap: 8px;
+    padding: 12px; border: 2px dashed var(--border); border-radius: var(--radius-sm);
+    color: var(--primary); font-size: 14px; font-weight: 700;
+    background: var(--card);
+  }
+  .doc-upload-btn:active { background: var(--primary-soft); }
+  .doc-row {
+    display: flex; align-items: center; gap: 8px;
+    padding: 10px 12px; background: var(--card2);
+    border-radius: 10px; margin-top: 8px; font-size: 13px;
+  }
+  .doc-ico { font-size: 18px; flex-shrink: 0; }
+  .doc-name { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .doc-size { color: var(--text3); font-size: 11px; flex-shrink: 0; }
+  .doc-rm { color: var(--danger); font-size: 14px; padding: 4px 6px; flex-shrink: 0; }
+  .doc-btns { display: flex; gap: 6px; flex-shrink: 0; }
+  .mini-btn {
+    font-size: 12px; font-weight: 700; color: var(--primary);
+    background: var(--primary-soft); padding: 5px 10px; border-radius: 8px;
+    white-space: nowrap;
+  }
+
+  /* ============ 详情页 ============ */
+  .detail-inner { max-width: 640px; margin: 0 auto; padding: 0 16px; }
+  .detail-swiper {
+    position: relative; height: min(60vw, 330px);
+    background: #0e1118; border-radius: var(--radius);
+    overflow: hidden; touch-action: pan-y;
+    margin-top: 14px;
+  }
+  .detail-swiper img { width: 100%; height: 100%; object-fit: contain; display: block; }
+  .detail-swiper .count {
+    position: absolute; top: 10px; right: 10px;
+    background: rgba(0,0,0,.55); color: #fff;
+    font-size: 12px; font-weight: 700; padding: 3px 10px; border-radius: 12px;
+  }
+  .detail-swiper .swipe-hint {
+    position: absolute; left: 0; right: 0; bottom: 34px;
+    text-align: center; color: rgba(255,255,255,.65); font-size: 11px;
+    pointer-events: none;
+  }
+  .swiper-dots {
+    position: absolute; left: 0; right: 0; bottom: 10px;
+    display: flex; justify-content: center; gap: 5px;
+  }
+  .swiper-dots .dot {
+    width: 6px; height: 6px; border-radius: 3px;
+    background: rgba(255,255,255,.35); transition: all .2s;
+  }
+  .swiper-dots .dot.on { background: #fff; width: 16px; }
+
+  .detail-card {
+    background: var(--card); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 16px; margin-top: 14px;
+  }
+  .d-name-row { display: flex; align-items: flex-start; gap: 8px; }
+  .d-name { font-size: 19px; font-weight: 800; line-height: 1.35; flex: 1; word-break: break-word; }
+  .tr-btn {
+    font-size: 11px; font-weight: 700; color: var(--primary);
+    background: var(--primary-soft); padding: 4px 10px; border-radius: 8px;
+    flex-shrink: 0; white-space: nowrap;
+  }
+  .tr-btn:active { opacity: .7; }
+  .tr-btn-block { margin-top: 10px; }
+  .d-price { font-size: 24px; font-weight: 800; color: var(--primary); margin-top: 8px; }
+  .d-price.d-price-empty { font-size: 14px; font-weight: 600; color: var(--text3); }
+  .d-meta-row {
+    display: flex; flex-wrap: wrap; gap: 6px 14px;
+    font-size: 12px; color: var(--text3); margin-top: 8px;
+  }
+  .d-tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+
+  .d-section {
+    background: var(--card); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 14px 16px; margin-top: 12px;
+  }
+  .d-sec-title { font-size: 14px; font-weight: 800; margin-bottom: 8px; }
+  .d-link-row {
+    display: flex; align-items: center; gap: 8px;
+    font-size: 13px;
+  }
+  .d-link {
+    flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+    color: var(--primary); text-decoration: underline; word-break: break-all;
+  }
+  .d-desc { font-size: 14px; line-height: 1.75; color: var(--text2); word-break: break-word; }
+  .ph-row {
+    display: flex; justify-content: space-between; align-items: center;
+    padding: 9px 0; border-bottom: 1px dashed var(--border); font-size: 14px;
+  }
+  .ph-row:last-of-type { border-bottom: none; }
+  .ph-row.cur { font-weight: 700; }
+  .ph-date { color: var(--text2); font-size: 13px; }
+  .ph-row.cur .ph-date { color: var(--text); }
+  .ph-price { font-weight: 700; }
+  .ph-low {
+    font-size: 11px; font-weight: 700; color: var(--success);
+    background: var(--success-soft); padding: 2px 8px; border-radius: 6px;
+  }
+  .ph-summary { padding-top: 8px; font-size: 13px; font-weight: 700; color: var(--text2); }
+
+  .detail-actions {
+    display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 10px;
+  }
+  .da-btn {
+    padding: 13px 10px; border-radius: 12px;
+    background: var(--card); box-shadow: var(--shadow);
+    font-size: 14px; font-weight: 700;
+    display: flex; align-items: center; justify-content: center; gap: 6px;
+  }
+  .da-btn:active { transform: scale(.97); }
+  .da-btn.danger { color: var(--danger); background: var(--danger-soft); box-shadow: none; }
+
+  /* ============ 设置页 ============ */
+  .sc-wrap { max-width: 640px; margin: 0 auto; padding: 14px 16px 30px; }
+  .sc-card {
+    background: var(--card); border-radius: var(--radius);
+    box-shadow: var(--shadow); padding: 16px; margin-bottom: 14px;
+  }
+  .sc-title-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+  .sc-title { font-size: 15px; font-weight: 800; margin-bottom: 6px; }
+  .sc-title-row .sc-title { margin-bottom: 0; }
+  .sc-desc { font-size: 12px; color: var(--text3); line-height: 1.65; margin-top: 4px; }
+  .stats-row { display: flex; gap: 10px; margin-top: 12px; }
+  .stat {
+    flex: 1; background: var(--card2); border-radius: 12px;
+    padding: 12px 8px; text-align: center;
+  }
+  .stat b { display: block; font-size: 22px; }
+  .stat span { font-size: 11px; color: var(--text2); }
+
+  .cloud-badge {
+    font-size: 11px; font-weight: 700; padding: 3px 10px; border-radius: 12px;
+    flex-shrink: 0;
+  }
+  .cloud-badge.off { background: var(--card2); color: var(--text3); }
+  .cloud-badge.on { background: var(--success-soft); color: var(--success); }
+  .cloud-input {
+    width: 100%; padding: 11px 12px;
+    border: 1px solid var(--border); border-radius: 10px;
+    background: var(--card); font-size: 13px; outline: none; margin-top: 10px;
+  }
+  .cloud-input:focus { border-color: var(--primary); }
+  .cloud-join { display: flex; gap: 8px; margin-top: 10px; }
+  .cloud-join .cloud-input { margin-top: 0; flex: 1; }
+  .cloud-info-row {
+    display: flex; justify-content: space-between; align-items: baseline;
+    font-size: 14px; padding: 6px 0; gap: 10px;
+  }
+  .cloud-info-row span { color: var(--text2); font-size: 13px; }
+  .cloud-info-row b { font-family: ui-monospace, Menlo, monospace; letter-spacing: .5px; word-break: break-all; text-align: right; }
+  .cloud-info-row small { color: var(--text3); font-size: 11px; }
+  .cloud-btns { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+  .row-btn {
+    display: block; width: 100%; padding: 12px; border-radius: 12px;
+    background: var(--primary-soft); color: var(--primary);
+    font-size: 15px; font-weight: 700; margin-top: 10px; text-align: center;
+  }
+  .row-btn:active { opacity: .8; }
+  .row-btn.danger { background: var(--danger-soft); color: var(--danger); }
+
+  .lang-btns { display: flex; gap: 8px; margin-top: 12px; }
+  .lang-btn {
+    flex: 1; padding: 11px; border-radius: 12px;
+    border: 2px solid var(--border); font-size: 15px; font-weight: 700;
+    background: var(--card);
+  }
+  .lang-btn.on { border-color: var(--primary); color: var(--primary); background: var(--primary-soft); }
+
+  /* 比价结果 */
+  #dup-result { margin-top: 12px; }
+  .dup-summary { font-size: 13px; font-weight: 700; color: var(--primary); margin-bottom: 8px; }
+  .dup-empty { font-size: 13px; color: var(--text2); padding: 8px 0; }
+  .dup-group {
+    background: var(--card2); border-radius: 12px;
+    padding: 10px 12px; margin-bottom: 10px;
+  }
+  .dup-group-title {
+    display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    font-size: 14px; font-weight: 800; margin-bottom: 4px;
+  }
+  .dup-group-title span:first-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .dup-group-title .cnt { font-size: 11px; color: var(--text3); font-weight: 600; flex-shrink: 0; }
+  .dup-price-info { font-size: 12px; font-weight: 700; color: var(--success); margin-bottom: 6px; }
+  .dup-item {
+    display: flex; align-items: center; gap: 10px;
+    padding: 8px 0; border-top: 1px solid var(--border);
+  }
+  .dup-item img {
+    width: 44px; height: 44px; border-radius: 8px; object-fit: contain;
+    background: var(--card); flex-shrink: 0;
+  }
+  .di-info { flex: 1; overflow: hidden; }
+  .di-price { font-size: 14px; font-weight: 800; }
+  .di-meta { font-size: 11px; color: var(--text3); margin-top: 2px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .di-btns { display: flex; gap: 6px; flex-shrink: 0; }
+  .di-btn {
+    font-size: 12px; font-weight: 700; padding: 6px 10px; border-radius: 8px;
+    background: var(--card); color: var(--text2); border: 1px solid var(--border);
+  }
+  .di-btn.del { color: var(--danger); border-color: transparent; background: var(--danger-soft); }
+
+  /* ============ ActionSheet ============ */
+  .sheet-mask {
+    position: fixed; inset: 0; z-index: 200;
+    background: rgba(10,12,20,.5);
+    display: flex; align-items: flex-end;
+    opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s;
+  }
+  .sheet-mask.show { opacity: 1; visibility: visible; }
+  .sheet-wrap {
+    width: 100%; background: var(--card);
+    border-radius: 20px 20px 0 0;
+    padding: 6px 0 calc(10px + env(safe-area-inset-bottom));
+    transform: translateY(100%); transition: transform .25s ease;
+  }
+  .sheet-mask.show .sheet-wrap { transform: translateY(0); }
+  .sheet-title {
+    text-align: center; font-size: 13px; font-weight: 700; color: var(--text3);
+    padding: 10px 20px;
+  }
+  .sheet-item {
+    display: block; width: 100%; padding: 15px 22px;
+    font-size: 16px; font-weight: 600; text-align: left;
+  }
+  .sheet-item:active { background: var(--card2); }
+
+  /* ============ Modal ============ */
+  .modal-mask {
+    position: fixed; inset: 0; z-index: 300;
+    background: rgba(10,12,20,.5);
+    display: flex; align-items: center; justify-content: center;
+    padding: 30px;
+    opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s;
+  }
+  .modal-mask.show { opacity: 1; visibility: visible; }
+  .modal-box {
+    width: 100%; max-width: 340px;
+    background: var(--card); border-radius: 18px;
+    padding: 22px 20px 16px;
+    transform: scale(.92); transition: transform .2s;
+  }
+  .modal-mask.show .modal-box { transform: scale(1); }
+  .modal-title { font-size: 17px; font-weight: 800; text-align: center; }
+  .modal-text { font-size: 14px; color: var(--text2); line-height: 1.65; margin-top: 12px; text-align: center; word-break: break-word; }
+  .modal-text img { width: 100%; border-radius: 10px; margin-top: 10px; display: block; }
+  .modal-btns { display: flex; gap: 10px; margin-top: 18px; }
+  .mb {
+    flex: 1; padding: 11px; border-radius: 12px;
+    font-size: 15px; font-weight: 700;
+    background: var(--card2); color: var(--text2);
+  }
+  .mb.primary { background: var(--primary); color: #fff; }
+  .mb.danger { background: var(--danger); color: #fff; }
+
+  /* ============ 全屏预览 ============ */
+  .lightbox {
+    position: fixed; inset: 0; z-index: 400;
+    background: #000;
+    display: flex; align-items: center; justify-content: center;
+    opacity: 0; visibility: hidden; transition: opacity .2s, visibility .2s;
+  }
+  .lightbox.show { opacity: 1; visibility: visible; }
+  .lightbox img {
+    max-width: 100%; max-height: 100%;
+    object-fit: contain; user-select: none; -webkit-user-drag: none;
+  }
+  .lb-close {
+    position: absolute; top: calc(12px + env(safe-area-inset-top)); right: 14px;
+    width: 38px; height: 38px; border-radius: 50%;
+    background: rgba(255,255,255,.15); color: #fff; font-size: 17px;
+    display: flex; align-items: center; justify-content: center;
+  }
+  .lb-count {
+    position: absolute; top: calc(18px + env(safe-area-inset-top)); left: 16px;
+    color: rgba(255,255,255,.85); font-size: 13px; font-weight: 700;
+  }
+  .lb-hint {
+    position: absolute; bottom: calc(16px + env(safe-area-inset-bottom));
+    left: 0; right: 0; text-align: center;
+    color: rgba(255,255,255,.45); font-size: 11px;
+    pointer-events: none;
+  }
+
+  /* ============ Toast ============ */
+  .toast {
+    position: fixed; left: 50%; bottom: calc(90px + env(safe-area-inset-bottom));
+    transform: translateX(-50%) translateY(20px);
+    background: rgba(28,35,51,.92); color: #fff;
+    font-size: 13px; font-weight: 600;
+    padding: 10px 18px; border-radius: 22px;
+    z-index: 500; pointer-events: none;
+    opacity: 0; transition: all .25s;
+    max-width: 82vw; text-align: center;
+  }
+  .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+</style>
+</head>
+<body>
+
+<!-- ================= 列表页 ================= -->
+<section class="page page-view active" id="view-list">
+  <div class="navbar">
+    <div class="title">
+      <span class="logo">📦</span>
+      <span data-i18n="appTitle">产品记录工作台</span>
+    </div>
+    <button class="nav-btn" id="btn-sort" data-i18n-title="sort" title="排序">⇅</button>
+    <button class="nav-btn" id="btn-settings" data-i18n-title="dataManage" title="数据管理">⚙️</button>
+  </div>
+  <div class="page-inner">
+    <div class="list-toolbar">
+      <div class="search-wrap">
+        <span class="icon">🔍</span>
+        <input id="search-input" type="text" data-i18n-ph="searchPlaceholder" placeholder="搜索名称、描述、标签…">
+        <button class="clear hidden" id="search-clear">✕</button>
+      </div>
+    </div>
+    <div class="chips" id="chips"></div>
+    <div class="grid" id="grid"></div>
+    <div class="empty hidden" id="empty">
+      <div class="emoji">📦</div>
+      <div class="t"></div>
+      <div class="s"></div>
+    </div>
+  </div>
+  <button class="fab" id="fab-add" aria-label="add">＋</button>
+  <button class="fab" id="fab-batch" style="display:none" aria-label="batch">☑️</button>
+  <div id="batch-bar" class="hidden">
+    <button class="bb-exit" id="btn-batch-exit">✕</button>
+    <span class="bb-count" id="batch-count"></span>
+    <div class="bb-spacer"></div>
+    <button class="bb-btn" id="btn-batch-all" data-i18n="selectAll">全选</button>
+    <button class="bb-btn danger" id="btn-batch-del">🗑️</button>
+    <button class="bb-btn" id="btn-batch-tag">🏷️</button>
+  </div>
+</section>
+
+<!-- ================= 表单页 ================= -->
+<section class="page page-view" id="view-form">
+  <div class="navbar">
+    <button class="nav-btn" id="btn-form-back">←</button>
+    <div class="title" id="form-title">新增产品</div>
+    <button class="nav-text-btn" id="btn-form-save" data-i18n="save">保存</button>
+  </div>
+  <div class="page-inner">
+    <div class="form-wrap">
+
+      <div class="field">
+        <label><span data-i18n="fieldImages">产品图片</span> <span class="req" data-i18n="fieldImagesReq">*</span></label>
+        <div id="form-imgs" class="img-grid"></div>
+        <div class="hint" data-i18n="hintImages">点「＋」添加图片；长按图片可拖动调整顺序，第一张为主图</div>
+      </div>
+
+      <div class="field">
+        <label><span data-i18n="fieldName">产品名称</span> <span class="req" data-i18n="fieldNameReq">*</span></label>
+        <input id="f-name" type="text" data-i18n-ph="fieldNamePh" placeholder="例如：无线蓝牙耳机">
+      </div>
+
+      <div class="field">
+        <label data-i18n="fieldPrice">价格</label>
+        <div class="price-row">
+          <div class="p-main"><input id="f-price" type="text" inputmode="decimal" data-i18n-ph="fieldPricePh" placeholder="例如：299"></div>
+          <div class="p-cur"><select id="f-currency">
+            <option value="¥">¥</option>
+            <option value="$">$</option>
+            <option value="€">€</option>
+            <option value="£">£</option>
+          </select></div>
+        </div>
+      </div>
+
+      <div class="field">
+        <label data-i18n="fieldLink">链接 / 购买地址</label>
+        <input id="f-link" type="url" data-i18n-ph="fieldLinkPh" placeholder="https://（电商链接等，可留空）">
+      </div>
+
+      <div class="field">
+        <label data-i18n="fieldTags">分类 / 标签</label>
+        <div class="tag-edit-row">
+          <input id="f-tag-input" type="text" data-i18n-ph="tagInputPh" placeholder="输入标签后点击添加">
+          <button id="btn-tag-add" data-i18n="tagAdd">添加</button>
+        </div>
+        <div id="f-tags"></div>
+      </div>
+
+      <div class="field">
+        <label data-i18n="fieldLocation">地点 / 来源</label>
+        <input id="f-location" type="text" data-i18n-ph="fieldLocationPh" placeholder="例如：万象城 3 楼 / 淘宝 / 展会">
+      </div>
+
+      <div class="field">
+        <label data-i18n="fieldDesc">描述</label>
+        <textarea id="f-desc" data-i18n-ph="fieldDescPh" placeholder="记录你的想法、感受、产品特点…"></textarea>
+      </div>
+
+      <div class="field">
+        <label data-i18n="fieldTime">记录时间</label>
+        <input id="f-time" type="datetime-local">
+        <div class="hint" data-i18n="hintTime">默认当前时间，可手动修改</div>
+      </div>
+
+      <div class="field">
+        <label data-i18n="fieldHistory">历史价格</label>
+        <div class="hint" style="margin-top:-2px;margin-bottom:8px" data-i18n="fieldHistoryHint">非必填。记录这款产品在不同时间的价格，详情页自动展示走势</div>
+        <div class="hist-inputs">
+          <input id="f-hist-date" type="date">
+          <input id="f-hist-price" type="text" inputmode="decimal" data-i18n-ph="historyPricePh" placeholder="价格">
+          <button id="btn-hist-add" data-i18n="add">添加</button>
+        </div>
+        <div id="f-history-list"></div>
+      </div>
+
+      <div class="field hidden" id="f-docs-area">
+        <label data-i18n="fieldDocs">产品规格书</label>
+        <div class="hint" style="margin-top:-2px" data-i18n="fieldDocsHint">PDF / 图片 / Word / Excel，存云端不占本机空间（需配置云端）</div>
+        <label class="doc-upload-btn" for="doc-file-input" style="margin-top:10px">📤 <span data-i18n="uploadDoc">上传规格书</span></label>
+        <div id="f-docs-list"></div>
+      </div>
+
+    </div>
+  </div>
+  <!-- 静态 file input（移动端安全：由 label/用户手势触发） -->
+  <input type="file" id="img-input" class="file-input-hidden" accept="image/*" capture="environment">
+  <input type="file" id="img-input-gallery" class="file-input-hidden" accept="image/*" multiple>
+  <input type="file" id="doc-file-input" class="file-input-hidden">
+</section>
+
+<!-- ================= 详情页 ================= -->
+<section class="page page-view" id="view-detail">
+  <div class="navbar">
+    <button class="nav-btn" id="btn-detail-back">←</button>
+    <div class="title" data-i18n="productDetail">产品详情</div>
+    <button class="nav-btn" id="btn-detail-edit" data-i18n-title="edit" title="编辑">✏️</button>
+  </div>
+  <div class="page-inner">
+    <div class="detail-inner">
+
+      <div id="detail-swiper" class="detail-swiper"></div>
+
+      <div class="detail-card">
+        <div class="d-name-row">
+          <div id="d-name" class="d-name"></div>
+          <button class="tr-btn" id="d-name-tr" data-i18n="translate">译</button>
+        </div>
+        <div id="d-price" class="d-price"></div>
+        <div class="d-meta-row">
+          <span id="d-time"></span>
+          <span id="d-loc-meta"></span>
+        </div>
+        <div id="d-tags" class="d-tags"></div>
+      </div>
+
+      <div class="d-section hidden" id="d-link-sec">
+        <div class="d-sec-title">🔗 <span data-i18n="fieldLink">链接</span></div>
+        <div class="d-link-row">
+          <span id="d-link" class="d-link"></span>
+          <button id="d-link-open" class="mini-btn" data-i18n="openLink">打开链接</button>
+        </div>
+      </div>
+
+      <div class="d-section hidden" id="d-desc-sec">
+        <div class="d-sec-title" data-i18n="sectionDesc">📝 描述</div>
+        <div id="d-desc" class="d-desc"></div>
+        <button id="d-desc-tr" class="tr-btn tr-btn-block" data-i18n="translate">译</button>
+      </div>
+
+      <div class="d-section hidden" id="d-history-sec">
+        <div class="d-sec-title" data-i18n="sectionHistory">📉 价格历史</div>
+        <div id="d-history-list"></div>
+      </div>
+
+      <div class="d-section hidden" id="d-docs-sec">
+        <div class="d-sec-title" data-i18n="sectionDocs">📎 规格书</div>
+        <div id="d-docs-list"></div>
+      </div>
+
+      <div class="detail-actions">
+        <button class="da-btn" id="btn-detail-edit2">✏️ <span data-i18n="edit">编辑</span></button>
+        <button class="da-btn" id="btn-detail-share" data-i18n="btnShare">📤 生成分享卡片</button>
+        <button class="da-btn" id="btn-detail-gen" data-i18n="btnGenImage">🎨 生成展示图</button>
+        <button class="da-btn danger" id="btn-detail-del" data-i18n="del">删除</button>
+      </div>
+
+    </div>
+  </div>
+</section>
+
+<!-- ================= 设置页 ================= -->
+<section class="page page-view" id="view-settings">
+  <div class="navbar">
+    <button class="nav-btn" id="btn-settings-back">←</button>
+    <div class="title" data-i18n="dataManage">数据管理</div>
+  </div>
+  <div class="page-inner">
+    <div class="sc-wrap">
+
+      <div class="sc-card">
+        <div class="sc-title" data-i18n="statTitle">📊 统计</div>
+        <div class="stats-row">
+          <div class="stat"><b id="stat-total">0</b><span data-i18n="statTotal">产品总数</span></div>
+          <div class="stat"><b id="stat-img">0</b><span data-i18n="statImg">图片总数</span></div>
+          <div class="stat"><b id="stat-tag">0</b><span data-i18n="statTag">标签数</span></div>
+        </div>
+      </div>
+
+      <div class="sc-card">
+        <div class="sc-title-row">
+          <div class="sc-title" data-i18n="cloudTitle">☁️ 云端同步</div>
+          <span id="cloud-badge" class="cloud-badge off" data-i18n="cloudOff">未启用</span>
+        </div>
+        <div class="sc-desc" data-i18n="cloudDesc">数据同步云端 + 本机双存储：联网自动同步、换设备可看，离线照常可用。</div>
+        <div id="cloud-body"></div>
+      </div>
+
+      <div class="sc-card">
+        <div class="sc-title" data-i18n="langTitle">🌐 语言 / Language</div>
+        <div class="sc-desc" data-i18n="langDesc">切换界面语言，产品内容可点「译」实时翻译</div>
+        <div class="lang-btns">
+          <button id="btn-lang-zh" class="lang-btn" data-i18n="langZh">中文</button>
+          <button id="btn-lang-en" class="lang-btn" data-i18n="langEn">English</button>
+        </div>
+      </div>
+
+      <div class="sc-card">
+        <div class="sc-title" data-i18n="dupTitle">比价与重复管理</div>
+        <div class="sc-desc" data-i18n="dupDesc">同款（同名）产品自动分组：比价、查看、删除。重复是允许的、互不覆盖。</div>
+        <button class="row-btn" id="btn-find-dup" data-i18n="dupBtn">开始比价</button>
+        <div id="dup-result" class="hidden"></div>
+      </div>
+
+      <div class="sc-card">
+        <div class="sc-title" data-i18n="exportTitle">💾 导出备份</div>
+        <div class="sc-desc" data-i18n="exportDesc">将全部产品（含图片）打包为一份 JSON 文件下载，可随时重新导入。</div>
+        <button class="row-btn" id="btn-export" data-i18n="exportBtn">导出全部数据</button>
+      </div>
+
+      <div class="sc-card">
+        <div class="sc-title" data-i18n="importTitle">📥 导入数据</div>
+        <div class="sc-desc" data-i18n="importDesc">选择之前导出的 JSON 文件恢复到本机。导入会合并新增，不删除现有记录。</div>
+        <button class="row-btn" id="btn-import" data-i18n="importBtn">选择文件导入</button>
+      </div>
+
+      <div class="sc-card">
+        <div class="sc-title" data-i18n="dangerTitle">🧹 危险操作</div>
+        <div class="sc-desc" data-i18n="dangerDesc">清空本机保存的所有产品记录（建议先导出备份）。</div>
+        <button class="row-btn danger" id="btn-clear" data-i18n="dangerBtn">清空全部数据</button>
+      </div>
+
+      <div class="sc-card">
+        <div class="sc-title" data-i18n="infoTitle">ℹ️ 说明</div>
+        <div class="sc-desc" data-i18n="infoDesc">本机数据存 IndexedDB；配置云端后自动同步备份。清除浏览器数据会丢本机副本，云端不受影响。</div>
+      </div>
+
+    </div>
+  </div>
+  <input type="file" id="import-file" class="file-input-hidden" accept=".json,application/json">
+</section>
+
+<!-- ================= ActionSheet ================= -->
+<div id="sheet-mask" class="sheet-mask">
+  <div class="sheet-wrap">
+    <div id="sheet-title" class="sheet-title"></div>
+    <div id="sheet" class="sheet-list"></div>
+  </div>
+</div>
+
+<!-- ================= Modal ================= -->
+<div id="modal-mask" class="modal-mask">
+  <div class="modal-box">
+    <div id="modal-title" class="modal-title"></div>
+    <div id="modal-text" class="modal-text"></div>
+    <div class="modal-btns">
+      <button id="modal-cancel" class="mb" data-i18n="cancel">取消</button>
+      <button id="modal-confirm" class="mb primary" data-i18n="ok">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ================= 全屏预览 ================= -->
+<div id="lightbox" class="lightbox">
+  <button id="lb-close" class="lb-close">✕</button>
+  <span id="lb-count" class="lb-count"></span>
+  <img id="lb-img" src="" alt="">
+  <div class="lb-hint" data-i18n="lbHint">← 左右滑动切换 · 点击中间关闭 →</div>
+</div>
+
+<!-- ================= Toast ================= -->
+<div id="toast" class="toast"></div>
+
+<script>
+/* =====================================================
+ * i18n 中英双语语言包
+ * 用法：t('key') 取文案；applyI18n() 刷新所有 data-i18n 元素
+ * ===================================================== */
+'use strict';
+
+const I18N = {
+  zh: {
+    // 通用
+    ok: '确定', cancel: '取消', save: '保存', del: '删除', edit: '编辑', view: '查看',
+    close: '关闭', back: '返回', add: '添加', none: '暂无', all: '全部', done: '完成',
+    yes: '是', no: '否', loading: '处理中…',
+
+    // 导航/标题
+    appName: '产品记录', appTitle: '产品记录工作台',
+    dataManage: '数据管理', productDetail: '产品详情',
+    addProduct: '新增产品', editProduct: '编辑产品',
+
+    // 列表页
+    searchPlaceholder: '搜索名称、描述、标签…',
+    emptyNewTitle: '还没有记录任何产品',
+    emptyNewSub: '点击右下角 ＋ 按钮，把你看到心动的产品拍下来、记下来',
+    emptyFilterTitle: '没有找到匹配的产品',
+    emptyFilterSub: '换个关键词或分类试试',
+    sort: '排序', sortTimeDesc: '最新记录', sortTimeAsc: '最早记录',
+    sortPriceDesc: '价格从高到低', sortPriceAsc: '价格从低到高', sortName: '按名称',
+    batchMode: '批量管理', selectAll: '全选', batchDelete: '删除所选', batchAddTag: '批量加标签',
+    selected: '已选 {n} 项',
+    batchDeleteConfirm: '删除所选产品', batchDeleteText: '将永久删除 {n} 条记录，无法恢复。确定吗？',
+    batchTagAdded: '已为 {n} 条记录添加标签',
+    batchDeleted: '已删除 {n} 条记录',
+
+    // 表单页
+    fieldImages: '产品图片', fieldImagesReq: '*',
+    hintImages: '点「＋」添加图片；长按图片可拖动调整顺序，第一张为主图',
+    addImage: '添加图片', takePhoto: '拍照', fromAlbum: '从相册选择',
+    fieldName: '产品名称', fieldNameReq: '*', fieldNamePh: '例如：无线蓝牙耳机',
+    fieldPrice: '价格', fieldPricePh: '例如：299',
+    fieldLink: '链接 / 购买地址', fieldLinkPh: 'https://（电商链接等，可留空）',
+    fieldTags: '分类 / 标签', tagInputPh: '输入标签后点击添加', tagAdd: '添加',
+    tagExists: '标签已存在',
+    fieldLocation: '地点 / 来源', fieldLocationPh: '例如：万象城 3 楼 / 淘宝 / 展会',
+    fieldDesc: '描述', fieldDescPh: '记录你的想法、感受、产品特点…',
+    fieldTime: '记录时间', hintTime: '默认当前时间，可手动修改',
+    fieldHistory: '历史价格', fieldHistoryHint: '非必填。记录这款产品在不同时间的价格，详情页自动展示走势',
+    addHistoryPrice: '添加一条历史价', historyDatePh: '日期(可空)', historyPricePh: '价格',
+    fieldDocs: '产品规格书', fieldDocsHint: 'PDF / 图片 / Word / Excel，存云端不占本机空间（需配置云端）',
+    fieldDocsHintLocal: 'PDF / 图片 / Word / Excel，存本机（配置云端后可改为云端存储）',
+    docsNeedCloud: '规格书需要先配置云端（设置 → 云端同步）',
+    uploadDoc: '上传规格书', docUploaded: '已上传文件',
+    docTooBig: '单个文件不能超过 20MB',
+    draftFound: '发现未保存的草稿', draftRestore: '恢复', draftDiscard: '丢弃',
+    savedToast: '已保存 ✅', deletedToast: '已删除',
+    errName: '请填写产品名称', errImage: '请至少添加一张图片',
+    draftSavedQuiet: '草稿已暂存',
+
+    // 详情页
+    priceEmpty: '价格未填写', swipeHint: '← 滑动切换 →',
+    lbHint: '← 左右滑动切换 · 点击中间关闭 →',
+    sectionDesc: '📝 描述', sectionHistory: '📉 价格历史',
+    historyCurrent: '当前', vsLowest: '比最低贵', vsHighest: '比最高便宜',
+    priceUp: '涨', priceDown: '降', priceFlat: '平',
+    sectionDocs: '📎 规格书', docDownload: '下载', docPreview: '预览',
+    btnShare: '📤 生成分享卡片', btnGenImage: '🎨 生成展示图',
+    delConfirmTitle: '删除产品', delConfirmText: '确定删除「{name}」吗？此操作无法撤销。',
+    openLink: '打开链接',
+    historyEmpty: '暂无历史价格，编辑产品可添加',
+
+    // 生成展示图
+    genTitle: '生成展示图', genWhiteBg: '白底主图', genDouble: '双品同框',
+    genDesc: '自动抠图去背景。原图永远保留，生成的是新图。',
+    genAI: 'AI 抠图（更准，首次需下载模型）', genFast: '快速抠图（适合纯色背景）',
+    genDoing: '正在抠图…', genDone: '已生成，长按或点击保存', genSaveImg: '保存图片',
+    genFail: '生成失败，换个背景更干净的照片试试',
+    genAdded: '已添加为新图片',
+
+    // 分享卡片
+    shareDone: '卡片已生成，已保存到下载', shareLangTip: '当前语言：{lang}（文案将按此语言生成）',
+
+    // 比价
+    dupTitle: '比价与重复管理', dupDesc: '同款（同名）产品自动分组：比价、查看、删除。重复是允许的、互不覆盖。',
+    dupBtn: '开始比价', dupNone: '✅ 没有同名产品', dupCount: '{n} 条',
+    dupLowest: '最低', dupDiff: '差价 {d}', dupGroups: '{n} 组同款',
+
+    // 翻译
+    translate: '译', translating: '翻译中…', translateFail: '翻译失败（需联网），稍后再试',
+    translated: '已翻译（点按切回原文）',
+
+    // 设置页
+    statTitle: '📊 统计', statTotal: '产品总数', statImg: '图片总数', statTag: '标签数',
+    exportTitle: '💾 导出备份', exportDesc: '将全部产品（含图片）打包为一份 JSON 文件下载，可随时重新导入。',
+    exportBtn: '导出全部数据', exported: '已导出备份 ✅',
+    importTitle: '📥 导入数据', importDesc: '选择之前导出的 JSON 文件恢复到本机。导入会合并新增，不删除现有记录。',
+    importBtn: '选择文件导入', importConfirmTitle: '导入数据',
+    importConfirmText: '检测到 {n} 条记录，将合并新增到当前数据。是否继续？',
+    importDone: '导入完成：新增 {a}，更新 {u}', importFail: '导入失败：文件格式不正确',
+    dangerTitle: '🧹 危险操作', dangerDesc: '清空本机保存的所有产品记录（建议先导出备份）。',
+    dangerBtn: '清空全部数据', clearedToast: '已清空全部数据',
+    clearConfirmTitle: '清空全部数据',
+    clearConfirmText: '将删除本机所有 {n} 条产品记录，且无法恢复。建议先导出备份。确定清空吗？',
+    infoTitle: 'ℹ️ 说明',
+    infoDesc: '本机数据存 IndexedDB；配置云端后自动同步备份。清除浏览器数据会丢本机副本，云端不受影响。',
+    langTitle: '🌐 语言 / Language', langDesc: '切换界面语言，产品内容可点「译」实时翻译',
+    langZh: '中文', langEn: 'English',
+
+    // 云端
+    cloudTitle: '☁️ 云端同步', cloudDesc: '数据同步云端 + 本机双存储：联网自动同步、换设备可看，离线照常可用。',
+    cloudCfg: '配置云端', cloudOff: '未启用', cloudOn: '已连接',
+    cloudUrlPh: 'Supabase URL（https://xxx.supabase.co）', cloudKeyPh: 'Anon Key',
+    cloudConnect: '连接', cloudDisconnect: '断开',
+    cloudMyLib: '我的库（独立）', cloudJoinLib: '加入共享库',
+    cloudInvitePh: '输入邀请码（库ID）',
+    cloudCreate: '创建我的库', cloudJoin: '加入',
+    cloudCopied: '我的邀请码已复制', cloudSyncNow: '立即同步', cloudSyncing: '同步中…',
+    cloudSynced: '同步完成 ✅', cloudSyncFail: '同步失败，检查网络或配置',
+    cloudLibLabel: '当前库', cloudInviteShare: '邀请码（发给可信任的人即可共同编辑）',
+    cloudModeOwn: '独立库：只有你自己', cloudModeShared: '共享库：凭邀请码进入',
+    cloudConfigGuide: '需要先在 Supabase 建库建表（见 README 云端配置一节），然后填入 URL 和 Anon Key。',
+
+    // PWA/其他
+    storageErr: '无法访问本地存储，请检查浏览器设置',
+    orderToast: '已调整顺序，第一张为主图',
+  },
+
+  en: {
+    // Common
+    ok: 'OK', cancel: 'Cancel', save: 'Save', del: 'Delete', edit: 'Edit', view: 'View',
+    close: 'Close', back: 'Back', add: 'Add', none: 'None', all: 'All', done: 'Done',
+    yes: 'Yes', no: 'No', loading: 'Processing…',
+
+    // Nav
+    appName: 'Products', appTitle: 'Product Notebook',
+    dataManage: 'Data', productDetail: 'Product Detail',
+    addProduct: 'Add Product', editProduct: 'Edit Product',
+
+    // List
+    searchPlaceholder: 'Search name, description, tags…',
+    emptyNewTitle: 'No products yet',
+    emptyNewSub: 'Tap the ＋ button to snap and note products you love',
+    emptyFilterTitle: 'No matching products',
+    emptyFilterSub: 'Try another keyword or category',
+    sort: 'Sort', sortTimeDesc: 'Newest', sortTimeAsc: 'Oldest',
+    sortPriceDesc: 'Price high → low', sortPriceAsc: 'Price low → high', sortName: 'By name',
+    batchMode: 'Batch', selectAll: 'Select all', batchDelete: 'Delete selected', batchAddTag: 'Add tag',
+    selected: '{n} selected',
+    batchDeleteConfirm: 'Delete selected', batchDeleteText: '{n} records will be permanently deleted. Continue?',
+    batchTagAdded: 'Tag added to {n} records',
+    batchDeleted: 'Deleted {n} records',
+
+    // Form
+    fieldImages: 'Photos', fieldImagesReq: '*',
+    hintImages: 'Tap ＋ to add photos; long-press to reorder, first is cover',
+    addImage: 'Add photo', takePhoto: 'Camera', fromAlbum: 'Album',
+    fieldName: 'Product name', fieldNameReq: '*', fieldNamePh: 'e.g. Wireless earbuds',
+    fieldPrice: 'Price', fieldPricePh: 'e.g. 299',
+    fieldLink: 'Link / Buy URL', fieldLinkPh: 'https:// (optional)',
+    fieldTags: 'Tags', tagInputPh: 'Type a tag then tap Add', tagAdd: 'Add',
+    tagExists: 'Tag exists',
+    fieldLocation: 'Location / Source', fieldLocationPh: 'e.g. Mall B1 / Taobao / Expo',
+    fieldDesc: 'Description', fieldDescPh: 'Your thoughts, features…',
+    fieldTime: 'Recorded at', hintTime: 'Defaults to now, editable',
+    fieldHistory: 'Price history', fieldHistoryHint: 'Optional. Track this product\'s price over time',
+    addHistoryPrice: 'Add a price record', historyDatePh: 'Date (opt.)', historyPricePh: 'Price',
+    fieldDocs: 'Spec documents', fieldDocsHint: 'PDF / image / Word / Excel, stored in cloud (requires cloud setup)',
+    fieldDocsHintLocal: 'PDF / image / Word / Excel, stored on device (configure cloud for cloud storage)',
+    docsNeedCloud: 'Docs need cloud setup first (Settings → Cloud Sync)',
+    uploadDoc: 'Upload doc', docUploaded: 'Uploaded files',
+    docTooBig: 'Max 20MB per file',
+    draftFound: 'Unsaved draft found', draftRestore: 'Restore', draftDiscard: 'Discard',
+    savedToast: 'Saved ✅', deletedToast: 'Deleted',
+    errName: 'Please enter product name', errImage: 'Add at least one photo',
+    draftSavedQuiet: 'Draft saved',
+
+    // Detail
+    priceEmpty: 'No price', swipeHint: '← Swipe →',
+    lbHint: '← Swipe to switch · Tap center to close →',
+    sectionDesc: '📝 Description', sectionHistory: '📉 Price history',
+    historyCurrent: 'Current', vsLowest: 'above lowest', vsHighest: 'below highest',
+    priceUp: 'Up', priceDown: 'Down', priceFlat: 'Flat',
+    sectionDocs: '📎 Documents', docDownload: 'Download', docPreview: 'Preview',
+    btnShare: '📤 Share card', btnGenImage: '🎨 Generate image',
+    delConfirmTitle: 'Delete product', delConfirmText: 'Delete "{name}"? This cannot be undone.',
+    openLink: 'Open link',
+    historyEmpty: 'No history yet — add via Edit',
+
+    // Generate image
+    genTitle: 'Generate image', genWhiteBg: 'White background', genDouble: 'Twin shot',
+    genDesc: 'Auto remove background. Original photo is never modified.',
+    genAI: 'AI cutout (better, model download on first use)', genFast: 'Fast cutout (plain background)',
+    genDoing: 'Cutting out…', genDone: 'Generated', genSaveImg: 'Save image',
+    genFail: 'Failed — try a cleaner background',
+    genAdded: 'Added as new photo',
+
+    // Share card
+    shareDone: 'Card saved to downloads', shareLangTip: 'Language: {lang}',
+
+    // Compare
+    dupTitle: 'Compare & duplicates', dupDesc: 'Same-name products grouped: compare prices, view, delete.',
+    dupBtn: 'Compare now', dupNone: '✅ No same-name products', dupCount: '{n} items',
+    dupLowest: 'lowest', dupDiff: 'Δ {d}', dupGroups: '{n} groups',
+
+    // Translate
+    translate: '译', translating: 'Translating…', translateFail: 'Translation failed (needs network)',
+    translated: 'Translated (tap to revert)',
+
+    // Settings
+    statTitle: '📊 Stats', statTotal: 'Products', statImg: 'Photos', statTag: 'Tags',
+    exportTitle: '💾 Export backup', exportDesc: 'Download all products (with photos) as one JSON file.',
+    exportBtn: 'Export all data', exported: 'Exported ✅',
+    importTitle: '📥 Import', importDesc: 'Pick a previously exported JSON to merge back.',
+    importBtn: 'Choose file', importConfirmTitle: 'Import data',
+    importConfirmText: '{n} records found, will merge into current data. Continue?',
+    importDone: 'Done: {a} added, {u} updated', importFail: 'Import failed: bad file',
+    dangerTitle: '🧹 Danger zone', dangerDesc: 'Wipe all local records (export backup first).',
+    dangerBtn: 'Clear all data', clearedToast: 'All data cleared',
+    clearConfirmTitle: 'Clear all data',
+    clearConfirmText: 'All {n} local records will be removed permanently. Continue?',
+    infoTitle: 'ℹ️ About',
+    infoDesc: 'Local copy in IndexedDB; auto-synced to cloud when configured. Clearing browser data loses local copy only.',
+    langTitle: '🌐 Language', langDesc: 'Switch UI language; tap 译 to translate content',
+    langZh: '中文', langEn: 'English',
+
+    // Cloud
+    cloudTitle: '☁️ Cloud sync', cloudDesc: 'Cloud + local dual storage: auto sync online, offline still works.',
+    cloudCfg: 'Setup', cloudOff: 'Disabled', cloudOn: 'Connected',
+    cloudUrlPh: 'Supabase URL (https://xxx.supabase.co)', cloudKeyPh: 'Anon Key',
+    cloudConnect: 'Connect', cloudDisconnect: 'Disconnect',
+    cloudMyLib: 'My library (private)', cloudJoinLib: 'Join shared library',
+    cloudInvitePh: 'Enter invite code (library ID)',
+    cloudCreate: 'Create mine', cloudJoin: 'Join',
+    cloudCopied: 'Invite code copied', cloudSyncNow: 'Sync now', cloudSyncing: 'Syncing…',
+    cloudSynced: 'Synced ✅', cloudSyncFail: 'Sync failed — check network / config',
+    cloudLibLabel: 'Library', cloudInviteShare: 'Invite code (share with trusted people to co-edit)',
+    cloudModeOwn: 'Private library', cloudModeShared: 'Shared library',
+    cloudConfigGuide: 'Create a Supabase project & tables first (see README), then fill URL and Anon Key.',
+
+    storageErr: 'Cannot access local storage',
+    orderToast: 'Reordered, first is cover',
+  }
+};
+
+let LANG = localStorage.getItem('pn-lang') || 'zh';
+
+function t(key, vars) {
+  let s = (I18N[LANG] && I18N[LANG][key]) || (I18N.zh && I18N.zh[key]) || key;
+  if (vars) Object.keys(vars).forEach(k => { s = s.replace('{' + k + '}', vars[k]); });
+  return s;
+}
+
+function setLang(lang) {
+  LANG = lang;
+  localStorage.setItem('pn-lang', lang);
+  applyI18n();
+}
+
+/* 刷新静态 HTML 里所有 data-i18n / data-i18n-ph 元素 */
+function applyI18n() {
+  document.documentElement.lang = LANG === 'zh' ? 'zh-CN' : 'en';
+  document.querySelectorAll('[data-i18n]').forEach(el => { el.textContent = t(el.dataset.i18n); });
+  document.querySelectorAll('[data-i18n-ph]').forEach(el => { el.placeholder = t(el.dataset.i18nPh); });
+  document.querySelectorAll('[data-i18n-title]').forEach(el => { el.title = t(el.dataset.i18nTitle); });
+  // 通知主应用重渲染动态区域
+  if (typeof window.__onLangChange === 'function') window.__onLangChange();
+}
+
+</script>
+<script>
+/* =====================================================
+ * 免费翻译（A 方案）：MyMemory 公共接口，零注册
+ * https://api.mymemory.translated.net  匿名每日有免费额度
+ * ===================================================== */
+'use strict';
+
+const Translate = {
+  cache: {}, // 同会话内缓存，避免重复调用
+
+  /** 翻译文本。from/to: 'zh-CN'|'en'。返回 Promise<string>，失败 reject */
+  async text(str, from, to) {
+    if (!str || !str.trim()) return str;
+    const key = from + '>' + to + '>' + str;
+    if (this.cache[key]) return this.cache[key];
+    // MyMemory 单次建议 <500 字符，超长分段
+    if (str.length > 450) {
+      const parts = [];
+      for (let i = 0; i < str.length; i += 450) parts.push(str.slice(i, i + 450));
+      const outs = [];
+      for (const p of parts) outs.push(await this.text(p, from, to));
+      return outs.join(' ');
+    }
+    const url = 'https://api.mymemory.translated.net/get?q=' +
+      encodeURIComponent(str) + '&langpair=' + encodeURIComponent(from + '|' + to) + '&de=product.notebook@example.com';
+    const ctrl = new AbortController();
+    const timer = setTimeout(() => ctrl.abort(), 12000);
+    try {
+      const r = await fetch(url, { signal: ctrl.signal });
+      if (!r.ok) throw new Error('http ' + r.status);
+      const j = await r.json();
+      const out = j && j.responseData && j.responseData.translatedText;
+      if (!out || /^MYMEMORY WARNING/i.test(out)) throw new Error('quota/limit');
+      this.cache[key] = out;
+      return out;
+    } finally {
+      clearTimeout(timer);
+    }
+  }
+};
+
+</script>
+<script>
+/* =====================================================
+ * 自动生图：
+ *  - cutoutFast  方案C：纯色背景快速抠图（flood fill，毫秒级）
+ *  - cutoutAI    方案A：CDN AI 抠图（@imgly/background-removal，首次下载模型）
+ *  - whiteBg     白底主图合成
+ *  - twinShot    双品同框合成
+ * 所有操作不修改原图，产出新图。
+ * ===================================================== */
+'use strict';
+
+const ImageGen = {
+
+  _loadImg(src) {
+    return new Promise((res, rej) => {
+      const im = new Image();
+      im.onload = () => res(im);
+      im.onerror = rej;
+      im.src = src;
+    });
+  },
+
+  _canvas(w, h) {
+    const c = document.createElement('canvas');
+    c.width = w; c.height = h;
+    return c;
+  },
+
+  _toDataURL(canvas, type = 'image/jpeg', q = 0.92) {
+    return canvas.toDataURL(type, q);
+  },
+
+  /** 方案C：快速抠图（适合纯色/近纯色背景）。返回透明背景 PNG dataURL */
+  async cutoutFast(dataURL, opts = {}) {
+    const tol = opts.tolerance || 26;         // 色差阈值
+    const feather = opts.feather || 18;       // 羽化带
+    const img = await this._loadImg(dataURL);
+    // 限制处理尺寸保证速度
+    const MAX = 900;
+    const scale = Math.min(1, MAX / Math.max(img.width, img.height));
+    const w = Math.max(1, Math.round(img.width * scale));
+    const h = Math.max(1, Math.round(img.height * scale));
+    const c = this._canvas(w, h);
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0, w, h);
+    const id = ctx.getImageData(0, 0, w, h);
+    const d = id.data;
+
+    // 1) 取四角背景色（中位数思想：取平均）
+    const corners = [[0,0],[w-1,0],[0,h-1],[w-1,h-1]].map(([x,y]) => {
+      const i = (y*w+x)*4;
+      return [d[i], d[i+1], d[i+2]];
+    });
+    const bg = [0,1,2].map(k => Math.round(corners.reduce((s,p)=>s+p[k],0)/4));
+
+    // 2) 从边缘 BFS flood fill：与背景色接近的连通区域 → 透明
+    const visited = new Uint8Array(w*h);
+    const queue = [];
+    // 种子：整个边缘一圈
+    for (let x = 0; x < w; x++) { queue.push(x, 0); queue.push(x, h-1); }
+    for (let y = 0; y < h; y++) { queue.push(0, y); queue.push(w-1, y); }
+
+    const dist = (i) => Math.abs(d[i]-bg[0]) + Math.abs(d[i+1]-bg[1]) + Math.abs(d[i+2]-bg[2]);
+
+    while (queue.length) {
+      const y = queue.pop(), x = queue.pop();
+      if (x < 0 || y < 0 || x >= w || y >= h) continue;
+      const p = y*w + x;
+      if (visited[p]) continue;
+      const i = p*4;
+      const dd = dist(i);
+      if (dd > tol + feather) continue;   // 明显是产品，不扩散
+      visited[p] = 1;
+      if (dd <= tol) {
+        d[i+3] = 0;                        // 完全背景 → 全透明
+      } else {
+        // 羽化带：半透明
+        const ratio = 1 - (dd - tol) / feather;
+        d[i+3] = Math.round(d[i+3] * (1 - ratio * 0.9));
+      }
+      queue.push(x+1, y, x-1, y, x, y+1, x, y-1);
+    }
+
+    ctx.putImageData(id, 0, 0);
+    return c.toDataURL('image/png');
+  },
+
+  /** 方案A：AI 抠图（CDN 模型，需联网 https 环境；首次下载模型几十 MB 会缓存） */
+  async cutoutAI(dataURL) {
+    // 动态加载 ESM 包（https 部署环境可用；file:// 下会失败 → 上层捕获提示）
+    const mod = await import('https://cdn.jsdelivr.net/npm/@imgly/background-removal@1.5.5/dist/browser.mjs');
+    const blob = await mod.removeBackground(dataURL, {
+      model: 'isnet_fp16',
+      output: { format: 'image/png' }
+    });
+    return await new Promise((res) => {
+      const fr = new FileReader();
+      fr.onload = () => res(fr.result);
+      fr.readAsDataURL(blob);
+    });
+  },
+
+  /** 给透明抠图计算内容包围盒 {x,y,w,h} */
+  async _bbox(transparentPNG) {
+    const img = await this._loadImg(transparentPNG);
+    const c = this._canvas(img.width, img.height);
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0);
+    const d = ctx.getImageData(0, 0, c.width, c.height).data;
+    let minX = c.width, minY = c.height, maxX = -1, maxY = -1;
+    for (let y = 0; y < c.height; y++) {
+      for (let x = 0; x < c.width; x++) {
+        if (d[(y*c.width+x)*4+3] > 10) {
+          if (x < minX) minX = x;
+          if (x > maxX) maxX = x;
+          if (y < minY) minY = y;
+          if (y > maxY) maxY = y;
+        }
+      }
+    }
+    if (maxX < 0) return { img, box: { x: 0, y: 0, w: c.width, h: c.height } };
+    return { img, box: { x: minX, y: minY, w: maxX-minX+1, h: maxY-minY+1 } };
+  },
+
+  /** 裁出产品（透明PNG，紧贴内容） */
+  async cropContent(transparentPNG) {
+    const { img, box } = await this._bbox(transparentPNG);
+    const c = this._canvas(box.w, box.h);
+    c.getContext('2d').drawImage(img, box.x, box.y, box.w, box.h, 0, 0, box.w, box.h);
+    return c.toDataURL('image/png');
+  },
+
+  /**
+   * 白底主图：透明产品图 → 方形纯白底，产品居中放大，底部淡阴影
+   */
+  async whiteBg(transparentPNG, size = 1080) {
+    const prod = await this.cropContent(transparentPNG);
+    const img = await this._loadImg(prod);
+    const c = this._canvas(size, size);
+    const ctx = c.getContext('2d');
+    // 纯白底
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, size, size);
+    // 产品等比缩放到 ~78% 画布
+    const margin = Math.round(size * 0.11);
+    const maxW = size - margin*2, maxH = size - margin*2;
+    const sc = Math.min(maxW/img.width, maxH/img.height);
+    const dw = Math.round(img.width*sc), dh = Math.round(img.height*sc);
+    const dx = (size-dw)/2, dy = (size-dh)/2;
+    // 淡椭圆阴影
+    ctx.save();
+    ctx.translate(size/2, dy + dh + Math.round(size*0.015));
+    ctx.scale(1, 0.18);
+    ctx.beginPath();
+    ctx.arc(0, 0, Math.round(dw*0.42), 0, Math.PI*2);
+    ctx.fillStyle = 'rgba(0,0,0,0.10)';
+    ctx.fill();
+    ctx.restore();
+    ctx.drawImage(img, dx, dy, dw, dh);
+    return this._toDataURL(c);
+  },
+
+  /**
+   * 双品同框：同一产品两份紧凑并排（第二件略小并轻微错位），白底 + 阴影
+   */
+  async twinShot(transparentPNG, size = 1080) {
+    const prod = await this.cropContent(transparentPNG);
+    const img = await this._loadImg(prod);
+    const c = this._canvas(size, size);
+    const ctx = c.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, size, size);
+
+    // 两件紧凑排：主件高 0.72H 居左，副件高 0.55H 贴右侧、略下沉
+    const h1 = Math.round(size * 0.72);
+    const s1 = h1 / img.height;
+    const w1 = Math.round(img.width * s1);
+    const h2 = Math.round(size * 0.55);
+    const s2 = h2 / img.height;
+    const w2 = Math.round(img.width * s2);
+
+    const overlap = Math.round(w2 * 0.12); // 紧凑：轻微重叠
+    const totalW = w1 + w2 - overlap;
+    const x0 = Math.round((size - totalW) / 2);
+    const y1 = Math.round((size - h1) / 2) - Math.round(size*0.02);
+    const y2 = y1 + Math.round(h1 * 0.28);
+
+    const shadow = (x, y, w, h) => {
+      ctx.save();
+      ctx.translate(x + w/2, y + h + Math.round(size*0.012));
+      ctx.scale(1, 0.16);
+      ctx.beginPath();
+      ctx.arc(0, 0, Math.round(w*0.46), 0, Math.PI*2);
+      ctx.fillStyle = 'rgba(0,0,0,0.10)';
+      ctx.fill();
+      ctx.restore();
+    };
+    // 副件先画（在后），主件压前
+    shadow(x0 + w1 - overlap, y2, w2, h2);
+    ctx.drawImage(img, x0 + w1 - overlap, y2, w2, h2);
+    shadow(x0, y1, w1, h1);
+    ctx.drawImage(img, x0, y1, w1, h1);
+    return this._toDataURL(c);
+  }
+};
+
+</script>
+<script>
+/* =====================================================
+ * 云端同步层（混合模式）：
+ *  - 本地 IndexedDB 为主数据源（离线照常可用）
+ *  - 配置 Supabase 后自动镜像云端（换设备/共享库）
+ *  - 库ID = 邀请码：独立库私有，共享库凭码进入
+ *  - 冲突策略：updatedAt 新者胜
+ *  - 规格书走 Supabase Storage（纯云端不占本地）
+ * 未配置时所有方法静默降级，不影响本地功能。
+ * ===================================================== */
+'use strict';
+
+const Cloud = {
+  _client: null,
+  cfg: null,            // {url, key, lib, mode: 'own'|'shared'}
+  SB_TABLE: 'products',
+  SB_BUCKET: 'product-files',
+
+  // ---------- 配置 ----------
+  loadCfg() {
+    try { this.cfg = JSON.parse(localStorage.getItem('pn-cloud') || 'null'); }
+    catch (e) { this.cfg = null; }
+    return this.cfg;
+  },
+
+  connected() {
+    return !!(this.cfg && this.cfg.url && this.cfg.key && this.cfg.lib && this._client);
+  },
+
+  async _loadSDK() {
+    if (window.supabase) return window.supabase;
+    await new Promise((res, rej) => {
+      const s = document.createElement('script');
+      s.src = 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.js';
+      s.onload = res; s.onerror = () => rej(new Error('SDK 加载失败（需联网）'));
+      document.head.appendChild(s);
+    });
+    return window.supabase;
+  },
+
+  /** 连接（验证 url/key 可用，SDK 就绪）。不选库。 */
+  async connect(url, key) {
+    url = (url || '').trim().replace(/\/+$/, '');
+    key = (key || '').trim();
+    if (!/^https:\/\/.+\.supabase\.co/.test(url)) throw new Error('URL 格式不正确');
+    if (!key || key.length < 30) throw new Error('Anon Key 格式不正确');
+    const SB = await this._loadSDK();
+    const test = SB.createClient(url, key);
+    // 探测表是否存在
+    const { error } = await test.from(this.SB_TABLE).select('id', { head: true, count: 'exact' }).limit(1);
+    if (error && error.message && /relation|does not exist|找不到/i.test(error.message)) {
+      throw new Error('连接成功但缺少数据表，请先执行 README 里的建表 SQL');
+    }
+    if (error && !/row|JWT|permission/i.test(error.message||'')) throw error;
+    this._client = test;
+    // 暂存 url/key（库还没定）
+    this.cfg = this.cfg || {};
+    this.cfg.url = url; this.cfg.key = key;
+    return true;
+  },
+
+  /** 创建我的独立库：生成随机邀请码 */
+  async createLib() {
+    this._assertConn();
+    const lib = this._randCode();
+    this.cfg.lib = lib;
+    this.cfg.mode = 'own';
+    this._saveCfg();
+    return lib;
+  },
+
+  /** 加入共享库（输入对方邀请码） */
+  async joinLib(code) {
+    this._assertConn();
+    code = (code || '').trim();
+    if (code.length < 8) throw new Error('邀请码格式不正确');
+    this.cfg.lib = code;
+    this.cfg.mode = 'shared';
+    this._saveCfg();
+    return code;
+  },
+
+  disconnect() {
+    this.cfg = null;
+    this._client = null;
+    localStorage.removeItem('pn-cloud');
+  },
+
+  _saveCfg() {
+    localStorage.setItem('pn-cloud', JSON.stringify(this.cfg));
+  },
+
+  _assertConn() {
+    if (!this._client) throw new Error('云端未连接');
+  },
+
+  _randCode() {
+    // 22 位随机码（小写字母数字），作为库ID/邀请码，不可猜测
+    const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+    let s = '';
+    const arr = new Uint8Array(22);
+    crypto.getRandomValues(arr);
+    for (let i = 0; i < 22; i++) s += chars[arr[i] % chars.length];
+    return s;
+  },
+
+  client() { this._assertConn(); return this._client; },
+
+  // ---------- 同步 ----------
+  /** 全量双向同步：云端拉取合并 → 本地新的推上去。返回统计 */
+  async syncAll(getLocal, mergeLocal) {
+    this._assertConn();
+    const sb = this._client;
+    const lib = this.cfg.lib;
+    let pulled = 0, pushed = 0;
+
+    // 1) 拉取云端全部
+    const { data: rows, error } = await sb.from(this.SB_TABLE)
+      .select('id, data, updated_at')
+      .eq('library_id', lib);
+    if (error) throw error;
+
+    // 2) 与本地合并（云端记录带 _cloudUpdatedAt）
+    const local = getLocal(); // [{...product, updatedAt}]
+    const localMap = new Map(local.map(p => [p.id, p]));
+    const merged = local.map(p => ({ ...p }));
+    const mergedIds = new Set();
+
+    for (const row of (rows || [])) {
+      const cloudP = row.data || {};
+      const cloudUp = new Date(row.updated_at).getTime() || 0;
+      const lp = localMap.get(row.id);
+      if (!lp) {
+        // 云端有本地无 → 收下来
+        cloudP.updatedAt = cloudP.updatedAt || cloudUp;
+        merged.push(cloudP);
+        pulled++;
+      } else {
+        mergedIds.add(row.id);
+        const localUp = lp.updatedAt || lp.createdAt || 0;
+        if (cloudUp > localUp) {
+          // 云端新 → 覆盖本地（保位置）
+          const idx = merged.findIndex(m => m.id === row.id);
+          cloudP.updatedAt = cloudP.updatedAt || cloudUp;
+          merged[idx] = cloudP;
+          pulled++;
+        }
+      }
+    }
+    mergeLocal(merged);
+
+    // 3) 本地新/云端缺的推上去
+    for (const p of merged) {
+      const inCloud = rows ? rows.some(r => r.id === p.id) : false;
+      const cloudUp = inCloud ? (new Date(rows.find(r => r.id === p.id).updated_at).getTime() || 0) : 0;
+      const localUp = p.updatedAt || p.createdAt || 0;
+      if (!inCloud || localUp > cloudUp) {
+        const { error: upErr } = await sb.from(this.SB_TABLE).upsert({
+          id: p.id,
+          library_id: lib,
+          data: p,
+          updated_at: new Date(localUp || Date.now()).toISOString()
+        });
+        if (upErr) throw upErr;
+        pushed++;
+      }
+    }
+    return { pulled, pushed };
+  },
+
+  /** 单条推送（本地保存后调用） */
+  async pushProduct(p) {
+    if (!this.connected()) return;
+    const sb = this._client;
+    const up = p.updatedAt || p.createdAt || Date.now();
+    const { error } = await sb.from(this.SB_TABLE).upsert({
+      id: p.id,
+      library_id: this.cfg.lib,
+      data: p,
+      updated_at: new Date(up).toISOString()
+    });
+    if (error) console.warn('云端推送失败：', error.message);
+  },
+
+  /** 删除云端行 */
+  async pushDelete(id) {
+    if (!this.connected()) return;
+    const { error } = await this._client.from(this.SB_TABLE).delete().eq('id', id);
+    if (error) console.warn('云端删除失败：', error.message);
+  },
+
+  // ---------- 规格书（Supabase Storage） ----------
+  /** 上传规格书，返回元数据 {name,url,path,size,type} */
+  async uploadDoc(file, productId) {
+    this._assertConn();
+    if (file.size > 20 * 1024 * 1024) throw new Error('单个文件不能超过 20MB');
+    const safe = file.name.replace(/[\/#\?\s]+/g, '_');
+    const path = `${this.cfg.lib}/${productId}/${Date.now()}-${safe}`;
+    const { error } = await this._client.storage
+      .from(this.SB_BUCKET)
+      .upload(path, file, { upsert: false });
+    if (error) throw error;
+    const { data } = this._client.storage.from(this.SB_BUCKET).getPublicUrl(path);
+    return {
+      name: file.name,
+      path,
+      url: data.publicUrl,
+      size: file.size,
+      type: file.type || 'application/octet-stream'
+    };
+  },
+
+  async deleteDoc(path) {
+    if (!this.connected()) return;
+    const { error } = await this._client.storage.from(this.SB_BUCKET).remove([path]);
+    if (error) console.warn('云端文件删除失败：', error.message);
+  }
+};
+
+</script>
+<script>
+/* =====================================================
+ * 产品记录工作台 — 主应用逻辑
+ * ===================================================== */
+'use strict';
+
+/* ============ 数据层：IndexedDB ============ */
+const DB_NAME = 'product-notebook';
+const DB_VER = 2;
+const STORE = 'products';
+let db = null;
+
+function openDB() {
+  return new Promise((resolve, reject) => {
+    if (db) return resolve(db);
+    const req = indexedDB.open(DB_NAME, DB_VER);
+    req.onupgradeneeded = (e) => {
+      const d = e.target.result;
+      if (!d.objectStoreNames.contains(STORE)) d.createObjectStore(STORE, { keyPath: 'id' });
+    };
+    req.onsuccess = () => { db = req.result; resolve(db); };
+    req.onerror = () => reject(req.error);
+  });
+}
+async function dbPut(p) {
+  const d = await openDB();
+  return new Promise((res, rej) => {
+    const tx = d.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).put(p);
+    tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+  });
+}
+async function dbDelete(id) {
+  const d = await openDB();
+  return new Promise((res, rej) => {
+    const tx = d.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).delete(id);
+    tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+  });
+}
+async function dbGetAll() {
+  const d = await openDB();
+  return new Promise((res, rej) => {
+    const tx = d.transaction(STORE, 'readonly');
+    const r = tx.objectStore(STORE).getAll();
+    r.onsuccess = () => res(r.result || []); r.onerror = () => rej(r.error);
+  });
+}
+async function dbClear() {
+  const d = await openDB();
+  return new Promise((res, rej) => {
+    const tx = d.transaction(STORE, 'readwrite');
+    tx.objectStore(STORE).clear();
+    tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+  });
+}
+
+/* ============ 全局状态 ============ */
+let allProducts = [];
+let currentFilter = '';
+let searchQuery = '';
+let sortMode = 'timeDesc';            // timeDesc|timeAsc|priceDesc|priceAsc|name
+let editingId = null;
+let editingPid = null;                // 表单内部产品ID（新产品预生成，供规格书上传）
+let formImages = [];
+let formTags = [];
+let formHistory = [];                 // 历史价格草稿 [{date, price}]
+let formDocs = [];                    // 规格书 [{name,url,path,size,type}]
+let formUploadedDocs = [];            // 本次会话新上传的云端文件（取消时要删）
+let currentDetail = null;
+let detailIndex = 0;
+let lbImages = [], lbIndex = 0;
+let batchMode = false;
+let batchIds = new Set();
+let draftRestored = false;
+
+const $ = (s) => document.querySelector(s);
+const $$ = (s) => [...document.querySelectorAll(s)];
+
+/* ============ 工具 ============ */
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function toast(msg) {
+  const el = $('#toast');
+  el.textContent = msg;
+  el.classList.add('show');
+  clearTimeout(el._t);
+  el._t = setTimeout(() => el.classList.remove('show'), 1900);
+}
+function formatTime(ts) {
+  const d = new Date(ts);
+  if (isNaN(d)) return '';
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function nowLocal() {
+  const d = new Date();
+  const p = (n) => String(n).padStart(2, '0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'})[m]);
+}
+function parsePriceNum(p) {
+  if (!p) return NaN;
+  return parseFloat(String(p).replace(/[^\d.\-]/g, ''));
+}
+function download(dataURLorBlob, filename) {
+  const url = typeof dataURLorBlob === 'string' ? dataURLorBlob : URL.createObjectURL(dataURLorBlob);
+  const a = document.createElement('a');
+  a.href = url; a.download = filename;
+  document.body.appendChild(a); a.click(); a.remove();
+  if (typeof dataURLorBlob !== 'string') setTimeout(() => URL.revokeObjectURL(url), 3000);
+}
+
+/* 图片处理：等比统一宽度，绝不裁剪 */
+function compressImage(file, targetW = 1080, quality = 0.82) {
+  return new Promise((resolve) => {
+    const reader = new FileReader();
+    reader.onload = (e) => {
+      const img = new Image();
+      img.onload = () => {
+        let { width, height } = img;
+        const scale = Math.min(1, targetW / width);
+        if (scale < 1) { width = Math.round(width*scale); height = Math.round(height*scale); }
+        const c = document.createElement('canvas');
+        c.width = width; c.height = height;
+        const ctx = c.getContext('2d');
+        ctx.imageSmoothingQuality = 'high';
+        ctx.drawImage(img, 0, 0, width, height);
+        try { resolve(c.toDataURL('image/jpeg', quality)); }
+        catch (err) { resolve(e.target.result); }
+      };
+      img.onerror = () => resolve(e.target.result);
+      img.src = e.target.result;
+    };
+    reader.onerror = () => resolve(null);
+    reader.readAsDataURL(file);
+  });
+}
+
+/* ============ 视图切换（含 History API 防边缘返回手势退出） ============ */
+let viewStack = []; // 记录视图切换历史（应用内视图）
+
+function showView(id, skipPush) {
+  $$('.page-view').forEach(v => v.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  if (skipPush) return;
+  viewStack.push(id);
+  if (viewStack.length === 1) {
+    // 第一层：压入锚点帧，保证浏览器历史栈至少 2 条（锚点 + 当前），
+    // 这样系统"返回手势"永远有上一页可退，退到的上一页就是锚点 → popstate 拦截
+    history.pushState({ anchor: true }, '');
+  }
+  history.pushState({ view: id, stackLen: viewStack.length }, '');
+}
+
+// 系统返回手势 / 浏览器后退 → 优先在应用内回退，绝不直接退出工作台
+window.addEventListener('popstate', (e) => {
+  // 1) 若在全屏图片预览：先关闭预览（不退出）
+  if ($('#lightbox').classList.contains('show')) {
+    closeLightbox();
+    // 补一帧，保持"总有上一页"
+    history.pushState({ view: 'lightbox' }, '');
+    return;
+  }
+
+  // 2) 从浏览器历史回退：先补齐一帧，让返回手势持续被吞掉
+  history.pushState({ anchor: true }, '');
+
+  // 3) 应用内视图回退一层
+  if (viewStack.length > 1) {
+    viewStack.pop();
+    const prev = viewStack[viewStack.length - 1];
+    $$('.page-view').forEach(v => v.classList.remove('active'));
+    document.getElementById(prev).classList.add('active');
+    if (prev === 'view-list') { renderChips(); renderGrid(); }
+    if (prev === 'view-detail' && currentDetail) { showDetail(currentDetail.id); }
+    return;
+  }
+
+  // 4) 已停在最底层（列表页）：左滑不再退出，重新压帧保持"应用内"
+  const id = $('.page-view.active')?.id || 'view-list';
+  viewStack = [id];
+  history.pushState({ view: id, stackLen: 1 }, '');
+});
+
+// 让全屏图片预览也走 History 保护：打开时压栈，左滑先关闭预览
+function lightboxPushState() {
+  if (history.state && history.state.view === 'lightbox') return; // 已压栈
+  history.pushState({ view: 'lightbox' }, '');
+}
+
+/* =====================================================
+ * 列表
+ * ===================================================== */
+function getAllTags() {
+  const set = new Set();
+  allProducts.forEach(p => (p.tags||[]).forEach(x => set.add(x)));
+  return [...set].sort((a,b) => a.localeCompare(b,'zh'));
+}
+
+function sortList(list) {
+  const arr = [...list];
+  const price = (p) => { const n = parsePriceNum(p.price); return isNaN(n) ? Infinity : n; };
+  switch (sortMode) {
+    case 'timeAsc': arr.sort((a,b)=>(a.createdAt||0)-(b.createdAt||0)); break;
+    case 'priceDesc': arr.sort((a,b)=>price(b)-price(a)); break;
+    case 'priceAsc': arr.sort((a,b)=>{ const x=price(a),y=price(b); if(x===y)return 0; if(x===Infinity)return 1; if(y===Infinity)return -1; return x-y; }); break;
+    case 'name': arr.sort((a,b)=>(a.name||'').localeCompare(b.name||'','zh')); break;
+    default: arr.sort((a,b)=>(b.createdAt||0)-(a.createdAt||0));
+  }
+  return arr;
+}
+
+function filteredProducts() {
+  const q = searchQuery.trim().toLowerCase();
+  const base = allProducts.filter(p => {
+    if (currentFilter && !(p.tags||[]).includes(currentFilter)) return false;
+    if (!q) return true;
+    const hay = [p.name, p.desc, (p.tags||[]).join(' '), p.location].join(' ').toLowerCase();
+    return hay.includes(q);
+  });
+  return sortList(base);
+}
+
+function renderChips() {
+  const wrap = $('#chips');
+  const tags = getAllTags();
+  let html = `<button class="chip ${!currentFilter?'on':''}" data-tag="">${t('all')}</button>`;
+  tags.forEach(x => {
+    html += `<button class="chip ${currentFilter===x?'on':''}" data-tag="${esc(x)}">${esc(x)}</button>`;
+  });
+  wrap.innerHTML = html;
+  wrap.querySelectorAll('.chip').forEach(c => {
+    c.onclick = () => { currentFilter = c.dataset.tag; renderChips(); renderGrid(); };
+  });
+}
+
+function renderGrid() {
+  const list = filteredProducts();
+  const grid = $('#grid');
+  const empty = $('#empty');
+  $('#fab-batch').style.display = (allProducts.length > 0 && !batchMode) ? 'flex' : 'none';
+  if (batchMode) {
+    $('#batch-bar').classList.remove('hidden');
+    $('#fab-add').style.display = 'none';
+  } else {
+    $('#batch-bar').classList.add('hidden');
+    $('#fab-add').style.display = 'flex';
+  }
+  if (list.length === 0) {
+    grid.innerHTML = '';
+    empty.classList.remove('hidden');
+    const isNew = allProducts.length === 0;
+    empty.querySelector('.t').textContent = t(isNew ? 'emptyNewTitle' : 'emptyFilterTitle');
+    empty.querySelector('.s').textContent = t(isNew ? 'emptyNewSub' : 'emptyFilterSub');
+    return;
+  }
+  empty.classList.add('hidden');
+  grid.innerHTML = list.map(p => {
+    const mainImg = p.images && p.images.length ? p.images[0] : null;
+    const thumb = mainImg ? `<img class="thumb" src="${mainImg}" alt="" loading="lazy">` : `<div class="thumb ph">📦</div>`;
+    const price = p.price ? `<div class="price">${esc(p.currency||'')}${esc(p.price)}</div>` : '';
+    const tags = (p.tags||[]).slice(0,3).map(x => `<span class="tag">${esc(x)}</span>`).join('');
+    const check = batchMode
+      ? `<div class="batch-check ${batchIds.has(p.id)?'on':''}">${batchIds.has(p.id)?'✓':''}</div>` : '';
+    return `<div class="pcard ${batchMode?'batch':''}" data-id="${p.id}">
+      <div class="thumb-wrap">${thumb}${check}</div>
+      <div class="body">
+        <div class="name">${esc(p.name)}</div>
+        ${price}
+        <div class="meta">🕐 ${esc(formatTime(p.createdAt))}</div>
+        ${tags ? `<div class="tags-row">${tags}</div>` : ''}
+      </div>
+    </div>`;
+  }).join('');
+
+  grid.querySelectorAll('.pcard').forEach(card => {
+    const id = card.dataset.id;
+    // 批量模式：点击切换选中
+    card.onclick = () => {
+      if (batchMode) {
+        if (batchIds.has(id)) batchIds.delete(id); else batchIds.add(id);
+        renderGrid();
+      } else showDetail(id);
+    };
+    if (!batchMode) attachCardLongPress(card, id);
+  });
+  updateBatchBar();
+}
+
+/* 长按卡片进入批量模式 */
+function attachCardLongPress(card, id) {
+  let timer = null, sx = 0, sy = 0, moved = false;
+  card.addEventListener('touchstart', (e) => {
+    if (batchMode) return;
+    const ts = e.touches[0];
+    sx = ts.clientX; sy = ts.clientY; moved = false;
+    timer = setTimeout(() => {
+      if (moved) return;
+      enterBatchMode(id);
+      if (navigator.vibrate) navigator.vibrate(30);
+    }, 450);
+  }, { passive: true });
+  card.addEventListener('touchmove', () => { moved = true; clearTimeout(timer); }, { passive: true });
+  card.addEventListener('touchend', () => clearTimeout(timer));
+  // 桌面：右键进入批量
+  card.addEventListener('contextmenu', (e) => { e.preventDefault(); enterBatchMode(id); });
+}
+
+function enterBatchMode(firstId) {
+  batchMode = true;
+  batchIds = new Set(firstId ? [firstId] : []);
+  renderGrid();
+}
+function exitBatchMode() {
+  batchMode = false;
+  batchIds = new Set();
+  renderGrid();
+}
+function updateBatchBar() {
+  $('#batch-count').textContent = t('selected', { n: batchIds.size });
+  $('#btn-batch-del').disabled = batchIds.size === 0;
+  $('#btn-batch-tag').disabled = batchIds.size === 0;
+}
+
+/* ============ 排序弹层 ============ */
+function showSortSheet() {
+  const opts = [
+    ['timeDesc','sortTimeDesc'], ['timeAsc','sortTimeAsc'],
+    ['priceDesc','sortPriceDesc'], ['priceAsc','sortPriceAsc'], ['name','sortName']
+  ];
+  openActionSheet(t('sort'), opts.map(([v,k]) => ({
+    label: t(k), onTap: () => { sortMode = v; renderGrid(); }
+  })));
+}
+
+/* ============ ActionSheet ============ */
+function openActionSheet(title, items) {
+  const mask = $('#sheet-mask');
+  const box = $('#sheet');
+  $('#sheet-title').textContent = title;
+  box.innerHTML = items.map((it,i) =>
+    `<button class="sheet-item" data-i="${i}">${esc(it.label)}</button>`).join('');
+  mask.classList.add('show');
+  box.querySelectorAll('.sheet-item').forEach(b => {
+    b.onclick = () => { closeActionSheet(); items[+b.dataset.i].onTap(); };
+  });
+}
+function closeActionSheet() { $('#sheet-mask').classList.remove('show'); }
+
+/* =====================================================
+ * 表单
+ * ===================================================== */
+function renderFormImages() {
+  const wrap = $('#form-imgs');
+  let html = formImages.map((img, i) => `<div class="img-item" data-i="${i}">
+      <img src="${img}" alt="" draggable="false">
+      <button class="rm" data-i="${i}">✕</button>
+      ${i===0 && formImages.length>1 ? `<div class="is-main">${LANG==='zh'?'主图':'Cover'}</div>` : ''}
+    </div>`).join('');
+  if (formImages.length < 8) {
+    html += `<button class="img-add" id="img-add-btn">
+      <div class="plus">＋</div>
+      <div>${t('addImage')}</div>
+    </button>`;
+  }
+  wrap.innerHTML = html;
+
+  const add = $('#img-add-btn');
+  if (add) add.onclick = () => {
+    openActionSheet(t('addImage'), [
+      { label: '📷 ' + t('takePhoto'), onTap: () => $('#img-input').click() },
+      { label: '🖼️ ' + t('fromAlbum'), onTap: () => $('#img-input-gallery').click() }
+    ]);
+  };
+  wrap.querySelectorAll('.rm').forEach(btn => {
+    btn.onclick = (e) => {
+      e.stopPropagation();
+      if (dragJustHappened) { dragJustHappened = false; return; }
+      formImages.splice(+btn.dataset.i, 1);
+      renderFormImages();
+      saveDraft();
+    };
+  });
+  attachDragSort(wrap);
+}
+
+/* ---------- 长按拖拽排序 ---------- */
+let drag = null;
+let dragJustHappened = false;
+function shiftedIndex(i, a, b) { const p = i < a ? i : i - 1; return p < b ? p : p + 1; }
+
+function attachDragSort(wrap) {
+  wrap.querySelectorAll('.img-item').forEach(item => {
+    item.addEventListener('touchstart', (e) => {
+      if (e.target.closest('.rm')) return;
+      const ts = e.touches[0];
+      drag = { mode:'touch', startX:ts.clientX, startY:ts.clientY, itemEl:item, started:false,
+        timer: setTimeout(() => beginDrag(ts.clientX, ts.clientY), 400) };
+    }, { passive: true });
+    item.addEventListener('touchmove', (e) => {
+      if (!drag || drag.itemEl !== item) return;
+      const ts = e.touches[0];
+      if (!drag.started) {
+        if (Math.abs(ts.clientX-drag.startX)>10 || Math.abs(ts.clientY-drag.startY)>10) {
+          clearTimeout(drag.timer); drag = null;
+        }
+        return;
+      }
+      e.preventDefault();
+      moveDrag(ts.clientX, ts.clientY);
+    }, { passive: false });
+    item.addEventListener('touchend', () => {
+      if (!drag || drag.itemEl !== item) return;
+      clearTimeout(drag.timer);
+      if (drag.started) endDrag(); else drag = null;
+    });
+    item.addEventListener('mousedown', (e) => {
+      if (e.target.closest('.rm')) return;
+      e.preventDefault();
+      drag = { mode:'mouse', startX:e.clientX, startY:e.clientY, itemEl:item, started:false };
+      const onMove = (ev) => {
+        if (!drag || drag.itemEl !== item) return cleanup();
+        if (!drag.started) {
+          if (Math.abs(ev.clientX-drag.startX)>5 || Math.abs(ev.clientY-drag.startY)>5) beginDrag(ev.clientX, ev.clientY);
+          else return;
+        }
+        moveDrag(ev.clientX, ev.clientY);
+      };
+      const onUp = () => {
+        if (drag && drag.itemEl === item && drag.started) endDrag();
+        else drag = null;
+        cleanup();
+      };
+      function cleanup() {
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup', onUp);
+      }
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
+    });
+  });
+}
+function beginDrag(x, y) {
+  if (!drag) return;
+  const items = [...$('#form-imgs').querySelectorAll('.img-item')];
+  if (items.length < 2) { drag = null; return; }
+  drag.started = true;
+  drag.rects = items.map(el => el.getBoundingClientRect());
+  drag.startIndex = items.indexOf(drag.itemEl);
+  drag.currentIndex = drag.startIndex;
+  const r = drag.rects[drag.startIndex];
+  drag.offX = drag.startX - r.left;
+  drag.offY = drag.startY - r.top;
+  const ghost = drag.itemEl.cloneNode(true);
+  ghost.classList.remove('img-item');
+  ghost.classList.add('drag-ghost');
+  ghost.style.width = r.width+'px'; ghost.style.height = r.height+'px';
+  ghost.style.left = (x-drag.offX)+'px'; ghost.style.top = (y-drag.offY)+'px';
+  document.body.appendChild(ghost);
+  drag.ghost = ghost;
+  drag.itemEl.classList.add('dragging');
+  items.forEach(el => { if (el !== drag.itemEl) el.classList.add('drag-neighbor'); });
+  if (navigator.vibrate) navigator.vibrate(30);
+}
+function moveDrag(x, y) {
+  drag.ghost.style.left = (x-drag.offX)+'px';
+  drag.ghost.style.top = (y-drag.offY)+'px';
+  let best = drag.currentIndex, bd = Infinity;
+  drag.rects.forEach((r, i) => {
+    const cx = r.left+r.width/2, cy = r.top+r.height/2;
+    const d = (x-cx)**2 + (y-cy)**2;
+    if (d < bd) { bd = d; best = i; }
+  });
+  if (best !== drag.currentIndex) { drag.currentIndex = best; displaceNeighbors(); }
+}
+function displaceNeighbors() {
+  const items = [...$('#form-imgs').querySelectorAll('.img-item')];
+  const a = drag.startIndex, b = drag.currentIndex;
+  items.forEach((el, i) => {
+    if (el === drag.itemEl) return;
+    const j = shiftedIndex(i, a, b);
+    el.style.transform = `translate(${drag.rects[j].left-drag.rects[i].left}px, ${drag.rects[j].top-drag.rects[i].top}px)`;
+  });
+}
+function endDrag() {
+  const from = drag.startIndex, to = drag.currentIndex;
+  if (from !== to) {
+    const [m] = formImages.splice(from, 1);
+    formImages.splice(to, 0, m);
+    if (navigator.vibrate) navigator.vibrate(20);
+  }
+  drag.ghost.remove();
+  drag.itemEl.classList.remove('dragging');
+  $('#form-imgs').querySelectorAll('.img-item').forEach(el => {
+    el.style.transform = ''; el.classList.remove('drag-neighbor');
+  });
+  drag = null;
+  dragJustHappened = true;
+  setTimeout(() => { dragJustHappened = false; }, 350);
+  renderFormImages();
+  saveDraft();
+  if (from !== to) toast(t('orderToast'));
+}
+
+/* ---------- 图片文件处理 ---------- */
+async function handleImageFiles(files) {
+  const list = Array.from(files || []);
+  for (const f of list) {
+    if (formImages.length >= 8) break;
+    if (!f.type || !f.type.startsWith('image/')) continue;
+    const data = await compressImage(f);
+    if (data) { formImages.push(data); }
+  }
+  renderFormImages();
+  saveDraft();
+}
+function bindImageInputs() {
+  const cam = $('#img-input'), gal = $('#img-input-gallery');
+  if (cam) cam.onchange = (e) => { handleImageFiles(e.target.files); e.target.value=''; };
+  if (gal) gal.onchange = (e) => { handleImageFiles(e.target.files); e.target.value=''; };
+}
+
+/* ---------- 标签 ---------- */
+function renderFormTags() {
+  const wrap = $('#f-tags');
+  wrap.innerHTML = formTags.map((x,i) =>
+    `<span class="tag-editable">${esc(x)}<button class="x" data-i="${i}">✕</button></span>`).join('');
+  wrap.querySelectorAll('.x').forEach(b => {
+    b.onclick = () => { formTags.splice(+b.dataset.i,1); renderFormTags(); saveDraft(); };
+  });
+}
+
+/* ---------- 历史价格 ---------- */
+function renderFormHistory() {
+  const wrap = $('#f-history-list');
+  if (formHistory.length === 0) {
+    wrap.innerHTML = `<div class="hist-empty">${LANG==='zh'?'暂无历史价（可不填）':'None yet (optional)'}</div>`;
+  } else {
+    wrap.innerHTML = formHistory.map((h, i) => {
+      const d = h.date ? esc(h.date) : '—';
+      return `<div class="hist-row">
+        <span class="hist-date">📅 ${d}</span>
+        <span class="hist-price">💰 ${esc(h.price||'')}</span>
+        <button class="hist-rm" data-i="${i}">✕</button>
+      </div>`;
+    }).join('');
+    wrap.querySelectorAll('.hist-rm').forEach(b => {
+      b.onclick = () => { formHistory.splice(+b.dataset.i,1); renderFormHistory(); saveDraft(); };
+    });
+  }
+}
+function addHistoryRow() {
+  const date = $('#f-hist-date').value;
+  const price = $('#f-hist-price').value.trim();
+  if (!price) { toast(LANG==='zh'?'请输入价格':'Enter price'); return; }
+  formHistory.push({ date: date || '', price });
+  formHistory.sort((a,b) => (a.date||'9999').localeCompare(b.date||'9999'));
+  $('#f-hist-date').value = ''; $('#f-hist-price').value = '';
+  renderFormHistory();
+  saveDraft();
+}
+
+/* ---------- 规格书 ---------- */
+/* 支持两种存储模式：
+ *  - 已配置云端：上传到 Supabase Storage（不占本机空间）
+ *  - 未配置云端：文件转 dataURL 存入产品记录（存本机 IndexedDB）
+ * 两种模式对用户透明，预览/下载均可使用。
+ */
+function renderFormDocs() {
+  const wrap = $('#f-docs-list');
+  const area = $('#f-docs-area');
+  area.classList.remove('hidden'); // 本地/云端均显示
+  // 更新 hint 文案
+  const hint = area.querySelector('.hint');
+  if (hint) hint.textContent = Cloud.connected() ? t('fieldDocsHint') : t('fieldDocsHintLocal');
+  if (formDocs.length === 0) {
+    wrap.innerHTML = '';
+    return;
+  }
+  wrap.innerHTML = formDocs.map((d, i) => {
+    const kb = d.size > 1048576 ? (d.size/1048576).toFixed(1)+'MB' : Math.round(d.size/1024)+'KB';
+    return `<div class="doc-row">
+      <span class="doc-ico">${docIcon(d)}</span>
+      <span class="doc-name">${esc(d.name)}</span>
+      <span class="doc-size">${kb}</span>
+      <button class="doc-rm" data-i="${i}">✕</button>
+    </div>`;
+  }).join('');
+  wrap.querySelectorAll('.doc-rm').forEach(b => {
+    b.onclick = async () => {
+      const i = +b.dataset.i;
+      const d = formDocs[i];
+      formDocs.splice(i, 1);
+      // 云端文件：删除 Storage 里的文件（若本次会话上传的）
+      if (d.path) {
+        const idx = formUploadedDocs.findIndex(u => u.path === d.path);
+        if (idx >= 0) {
+          await Cloud.deleteDoc(d.path).catch(()=>{});
+          formUploadedDocs.splice(idx, 1);
+        }
+      }
+      renderFormDocs();
+      saveDraft();
+    };
+  });
+}
+function docIcon(d) {
+  const n = (d.name||'').toLowerCase();
+  if (n.endsWith('.pdf')) return '📕';
+  if (/\.(jpe?g|png|gif|webp|heic)$/.test(n)) return '🖼️';
+  if (/\.(docx?|wps)$/.test(n)) return '📘';
+  if (/\.(xlsx?|csv)$/.test(n)) return '📗';
+  return '📄';
+}
+/* 把 File 转成 dataURL（用于本地存储模式） */
+function fileToDataURL(file) {
+  return new Promise((resolve, reject) => {
+    const r = new FileReader();
+    r.onload = () => resolve(r.result);
+    r.onerror = () => reject(r.error);
+    r.readAsDataURL(file);
+  });
+}
+async function uploadDocFile(file) {
+  if (file.size > 20 * 1024 * 1024) { toast(t('docTooBig')); return; }
+  try {
+    toast(t('loading'));
+    if (Cloud.connected()) {
+      // 云端模式：上传到 Supabase Storage
+      const meta = await Cloud.uploadDoc(file, editingPid);
+      formDocs.push(meta);
+      formUploadedDocs.push(meta);
+    } else {
+      // 本地模式：转 dataURL 存入产品记录
+      const dataURL = await fileToDataURL(file);
+      formDocs.push({
+        name: file.name,
+        url: dataURL,       // dataURL 可直接用于预览/下载
+        path: null,         // 标记为本地文件
+        size: file.size,
+        type: file.type || 'application/octet-stream'
+      });
+    }
+    renderFormDocs();
+    saveDraft();
+    toast(LANG==='zh'?'已上传 ✅':'Uploaded ✅');
+  } catch (e) {
+    toast(e.message || 'Upload failed');
+  }
+}
+
+/* ---------- 草稿（仅新增模式） ---------- */
+const DRAFT_KEY = 'pn-draft';
+function saveDraft() {
+  if (editingId) return; // 编辑不存草稿
+  const data = {
+    images: formImages, tags: formTags, history: formHistory,
+    name: $('#f-name').value, price: $('#f-price').value, currency: $('#f-currency').value,
+    link: $('#f-link').value, location: $('#f-location').value,
+    desc: $('#f-desc').value, time: $('#f-time').value
+  };
+  try { localStorage.setItem(DRAFT_KEY, JSON.stringify(data)); } catch (e) {}
+}
+function clearDraft() {
+  clearTimeout(draftTimer); // 清掉 pending 的防抖写入，防止保存后草稿“复活”
+  localStorage.removeItem(DRAFT_KEY);
+}
+function loadDraft() {
+  try { return JSON.parse(localStorage.getItem(DRAFT_KEY) || 'null'); } catch (e) { return null; }
+}
+let draftTimer = null;
+function bindDraftAutoSave() {
+  ['#f-name','#f-price','#f-location','#f-desc','#f-link'].forEach(sel => {
+    const el = $(sel);
+    if (!el) return;
+    el.addEventListener('input', () => {
+      clearTimeout(draftTimer);
+      draftTimer = setTimeout(saveDraft, 600);
+    });
+  });
+}
+
+/* ---------- 打开表单 ---------- */
+function showForm(product) {
+  formUploadedDocs = [];
+  if (product) {
+    editingId = product.id;
+    editingPid = product.id;
+    $('#form-title').textContent = t('editProduct');
+    formImages = [...(product.images||[])];
+    formTags = [...(product.tags||[])];
+    formHistory = [...(product.priceHistory||[])];
+    formDocs = [...(product.docs||[])];
+    $('#f-name').value = product.name || '';
+    $('#f-price').value = product.price || '';
+    $('#f-currency').value = product.currency || '¥';
+    $('#f-link').value = product.link || '';
+    $('#f-location').value = product.location || '';
+    $('#f-desc').value = product.desc || '';
+    $('#f-time').value = product.createdAt ? toLocalInput(product.createdAt) : nowLocal();
+  } else {
+    const draft = loadDraft();
+    if (draft && !draftRestored && confirmDraft(draft)) return; // 异步确认后重新进入
+    editingId = null;
+    editingPid = uid();
+    $('#form-title').textContent = t('addProduct');
+    formImages = draftRestored && draft ? (draft.images||[]) : [];
+    formTags = draftRestored && draft ? (draft.tags||[]) : [];
+    formHistory = draftRestored && draft ? (draft.history||[]) : [];
+    formDocs = [];
+    $('#f-name').value = draftRestored && draft ? (draft.name||'') : '';
+    $('#f-price').value = draftRestored && draft ? (draft.price||'') : '';
+    $('#f-currency').value = (draftRestored && draft && draft.currency) || '¥';
+    $('#f-link').value = draftRestored && draft ? (draft.link||'') : '';
+    $('#f-location').value = draftRestored && draft ? (draft.location||'') : '';
+    $('#f-desc').value = draftRestored && draft ? (draft.desc||'') : '';
+    $('#f-time').value = (draftRestored && draft && draft.time) || nowLocal();
+    draftRestored = false;
+  }
+  renderFormImages();
+  renderFormTags();
+  renderFormHistory();
+  renderFormDocs();
+  showView('view-form');
+}
+function toLocalInput(ts) {
+  const d = new Date(ts);
+  if (isNaN(d)) return nowLocal();
+  const p = (n) => String(n).padStart(2,'0');
+  return `${d.getFullYear()}-${p(d.getMonth()+1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}`;
+}
+function confirmDraft(draft) {
+  confirmDialog(t('draftFound'), t('draftRestore') + ' / ' + t('draftDiscard') + '?', () => {
+    draftRestored = true;
+    showForm(null);
+  }, false, {
+    okLabel: t('draftRestore'),
+    cancelLabel: t('draftDiscard'),
+    onCancel: () => { clearDraft(); showForm(null); }
+  });
+  return true;
+}
+
+function collectForm() {
+  const name = $('#f-name').value.trim();
+  if (!name) { toast(t('errName')); return null; }
+  if (formImages.length === 0) { toast(t('errImage')); return null; }
+  return {
+    id: editingId || editingPid,
+    name,
+    price: $('#f-price').value.trim(),
+    currency: $('#f-currency').value,
+    link: $('#f-link').value.trim(),
+    tags: formTags,
+    location: $('#f-location').value.trim(),
+    desc: $('#f-desc').value.trim(),
+    images: formImages,
+    priceHistory: formHistory,
+    docs: formDocs,
+    createdAt: $('#f-time').value ? new Date($('#f-time').value).getTime() : Date.now(),
+    updatedAt: Date.now()
+  };
+}
+
+async function saveForm() {
+  const p = collectForm();
+  if (!p) return;
+  await dbPut(p);
+  const isNew = !allProducts.some(x => x.id === p.id);
+  if (isNew) allProducts.push(p);
+  else allProducts = allProducts.map(x => x.id === p.id ? p : x);
+  clearDraft();
+  formUploadedDocs = [];
+  toast(t('savedToast'));
+  showView('view-list');
+  renderChips(); renderGrid();
+  Cloud.pushProduct(p); // 云端镜像（未连接时静默）
+}
+
+/* 取消表单：清理本次上传的云端文件 */
+async function cancelForm() {
+  for (const u of formUploadedDocs) {
+    await Cloud.deleteDoc(u.path).catch(()=>{});
+  }
+  formUploadedDocs = [];
+  showView('view-list');
+}
+
+/* =====================================================
+ * 详情
+ * ===================================================== */
+function showDetail(id) {
+  const p = allProducts.find(x => x.id === id);
+  if (!p) return;
+  currentDetail = p;
+  detailIndex = 0;
+  const imgs = p.images || [];
+  if (imgs.length) {
+    $('#detail-swiper').innerHTML = `
+      <img src="${imgs[0]}" id="detail-img" alt="" draggable="false">
+      ${imgs.length>1 ? `<div class="count">1 / ${imgs.length}</div>` : ''}
+      ${imgs.length>1 ? `<div class="swipe-hint">${t('swipeHint')}</div>` : ''}
+      ${imgs.length>1 ? `<div class="swiper-dots">${imgs.map((_,i)=>`<span class="dot ${i===0?'on':''}"></span>`).join('')}</div>` : ''}
+    `;
+  } else {
+    $('#detail-swiper').innerHTML = `<div style="color:#fff;display:flex;align-items:center;justify-content:center;height:100%;">${t('none')}</div>`;
+  }
+
+  // 名称 + 翻译按钮（按钮在名称外部，翻译替换文本不影响按钮）
+  $('#d-name').textContent = p.name;
+  $('#d-name-tr').onclick = () => toggleTranslate($('#d-name'), p.name);
+  $('#d-name').dataset.orig = p.name;
+
+  const priceEl = $('#d-price');
+  if (p.price) { priceEl.textContent = `${p.currency||''}${p.price}`; priceEl.className = 'd-price'; }
+  else { priceEl.textContent = t('priceEmpty'); priceEl.className = 'd-price d-price-empty'; }
+
+  $('#d-time').textContent = formatTime(p.createdAt);
+  $('#d-loc-meta').innerHTML = p.location ? `📍 ${esc(p.location)}` : '';
+  $('#d-tags').innerHTML = (p.tags||[]).map(x => `<span class="tag">${esc(x)}</span>`).join('');
+
+  // 链接
+  const linkSec = $('#d-link-sec');
+  if (p.link) {
+    linkSec.classList.remove('hidden');
+    $('#d-link').textContent = p.link;
+    $('#d-link-open').onclick = () => window.open(p.link, '_blank');
+  } else linkSec.classList.add('hidden');
+
+  // 描述 + 翻译
+  const descSec = $('#d-desc-sec');
+  if (p.desc) {
+    descSec.classList.remove('hidden');
+    const dd = $('#d-desc');
+    dd.textContent = p.desc;
+    dd.dataset.orig = p.desc;
+    $('#d-desc-tr').onclick = () => toggleTranslate(dd, p.desc);
+  } else descSec.classList.add('hidden');
+
+  // 价格历史
+  renderDetailHistory(p);
+
+  // 规格书
+  renderDetailDocs(p);
+
+  const sw = $('#detail-swiper');
+  let sx = 0;
+  sw.ontouchstart = (e) => { sx = e.touches[0].clientX; };
+  sw.ontouchend = (e) => {
+    const dx = e.changedTouches[0].clientX - sx;
+    if (Math.abs(dx) > 50) { dx < 0 ? nextDetailImg() : prevDetailImg(); }
+    else openLightbox(); // 轻点大图 → 全屏预览
+  };
+  let mx = null;
+  sw.onmousedown = (e) => { mx = e.clientX; };
+  sw.onmouseup = (e) => {
+    if (mx == null) return;
+    const dx = e.clientX - mx; mx = null;
+    if (Math.abs(dx) > 60) { dx < 0 ? nextDetailImg() : prevDetailImg(); }
+    else openLightbox();
+  };
+  sw.onmouseleave = () => { mx = null; };
+
+  showView('view-detail');
+}
+
+function renderDetailHistory(p) {
+  const sec = $('#d-history-sec');
+  const rows = [...(p.priceHistory||[])];
+  if (p.price) rows.push({ date: '', price: p.price, current: true });
+  if (rows.length === 0) {
+    sec.classList.add('hidden');
+    return;
+  }
+  rows.sort((a,b) => (a.date||'9999').localeCompare(b.date||'9999'));
+  const nums = rows.map(r => parsePriceNum(r.price)).filter(n => !isNaN(n));
+  const min = Math.min(...nums), max = Math.max(...nums);
+  let html = rows.map(r => {
+    const n = parsePriceNum(r.price);
+    const isMin = !isNaN(n) && n === min && max > min;
+    const isCur = r.current;
+    return `<div class="ph-row ${isCur?'cur':''}">
+      <span class="ph-date">${r.date ? '📅 '+esc(r.date) : (isCur ? '🕐 '+t('historyCurrent') : '—')}</span>
+      <span class="ph-price">${esc(r.price||'')}${isMin ? ` <span class="ph-low">🟢 ${t('dupLowest')}</span>` : ''}</span>
+    </div>`;
+  }).join('');
+  if (max > min) {
+    const diff = (max - min).toFixed(2);
+    html += `<div class="ph-summary">Δ ${t('dupDiff', { d: diff })}</div>`;
+  }
+  $('#d-history-list').innerHTML = html;
+  sec.classList.remove('hidden');
+}
+
+function renderDetailDocs(p) {
+  const sec = '#d-docs-sec';
+  const secEl = $(sec);
+  const docs = p.docs || [];
+  if (docs.length === 0) { secEl.classList.add('hidden'); return; }
+  $('#d-docs-list').innerHTML = docs.map((d, i) => {
+    const kb = d.size > 1048576 ? (d.size/1048576).toFixed(1)+'MB' : Math.round(d.size/1024)+'KB';
+    const prevAble = /\.(pdf|jpe?g|png|gif|webp)$/i.test(d.name);
+    return `<div class="doc-row">
+      <span class="doc-ico">${docIcon(d)}</span>
+      <span class="doc-name">${esc(d.name)}</span>
+      <span class="doc-size">${kb}</span>
+      <span class="doc-btns">
+        ${prevAble ? `<button class="mini-btn" data-act="preview" data-i="${i}">${t('docPreview')}</button>` : ''}
+        <button class="mini-btn" data-act="download" data-i="${i}">${t('docDownload')}</button>
+      </span>
+    </div>`;
+  }).join('');
+  secEl.querySelectorAll('.mini-btn').forEach(b => {
+    b.onclick = async () => {
+      const d = docs[+b.dataset.i];
+      const isDataURL = d.url && d.url.startsWith('data:');
+      if (b.dataset.act === 'preview') {
+        if (isDataURL) {
+          // 本地 dataURL：用 Blob URL 打开，避免长 URL 被截断
+          const blob = dataURLtoBlob(d.url);
+          const blobUrl = URL.createObjectURL(blob);
+          window.open(blobUrl, '_blank');
+          setTimeout(() => URL.revokeObjectURL(blobUrl), 30000);
+        } else {
+          window.open(d.url, '_blank');
+        }
+      } else {
+        // 下载：dataURL 和 http URL 都能走 fetch→blob→download
+        try {
+          if (isDataURL) {
+            download(dataURLtoBlob(d.url), d.name);
+          } else {
+            const r = await fetch(d.url);
+            const blob = await r.blob();
+            download(blob, d.name);
+          }
+        } catch (e) {
+          // 降级：直接打开 URL
+          window.open(d.url, '_blank');
+        }
+      }
+    };
+  });
+  secEl.classList.remove('hidden');
+}
+/* dataURL → Blob（用于本地规格书的预览/下载） */
+function dataURLtoBlob(dataURL) {
+  const [head, b64] = dataURL.split(',');
+  const mime = head.match(/:(.*?);/)[1];
+  const bin = atob(b64);
+  const arr = new Uint8Array(bin.length);
+  for (let i = 0; i < bin.length; i++) arr[i] = bin.charCodeAt(i);
+  return new Blob([arr], { type: mime });
+}
+
+function updateSwiperUI() {
+  const imgs = currentDetail.images || [];
+  const img = $('#detail-img');
+  const count = document.querySelector('#detail-swiper .count');
+  const dots = document.querySelectorAll('#detail-swiper .dot');
+  if (img) img.src = imgs[detailIndex];
+  if (count) count.textContent = `${detailIndex+1} / ${imgs.length}`;
+  dots.forEach((d,i) => d.classList.toggle('on', i === detailIndex));
+}
+function nextDetailImg() { const l=(currentDetail.images||[]).length; if (detailIndex < l-1) { detailIndex++; updateSwiperUI(); } }
+function prevDetailImg() { if (detailIndex > 0) { detailIndex--; updateSwiperUI(); } }
+
+/* ---------- 内容翻译（点按切换） ---------- */
+async function toggleTranslate(el, origText) {
+  if (el.dataset.translated === '1') {
+    el.textContent = origText;
+    el.dataset.translated = '0';
+    return;
+  }
+  if (el._busy) return;
+  el._busy = true;
+  const btn = el.querySelector('.tr-btn');
+  const old = btn ? btn.textContent : '';
+  if (btn) btn.textContent = '…';
+  try {
+    const target = LANG === 'zh' ? 'en' : 'zh-CN';
+    const src = LANG === 'zh' ? 'zh-CN' : 'en';
+    const out = await Translate.text(origText, src, target);
+    el.textContent = out;
+    el.dataset.translated = '1';
+    toast(t('translated'));
+  } catch (e) {
+    toast(t('translateFail'));
+    if (btn) btn.textContent = old;
+  } finally {
+    el._busy = false;
+  }
+}
+
+/* =====================================================
+ * 全屏预览
+ * ===================================================== */
+function openLightbox() {
+  const imgs = currentDetail.images || [];
+  if (!imgs.length) return;
+  lbImages = imgs; lbIndex = detailIndex;
+  $('#lightbox').classList.add('show');
+  lightboxPushState(); // 让左滑先关闭预览，而不是退出浏览器
+  updateLbUI();
+}
+function updateLbUI() {
+  $('#lb-img').src = lbImages[lbIndex];
+  const c = $('#lb-count');
+  if (lbImages.length > 1) { c.textContent = `${lbIndex+1} / ${lbImages.length}`; c.style.display=''; }
+  else c.style.display = 'none';
+}
+function closeLightbox() { $('#lightbox').classList.remove('show'); }
+function lbNext() { if (lbIndex < lbImages.length-1) { lbIndex++; updateLbUI(); } }
+function lbPrev() { if (lbIndex > 0) { lbIndex--; updateLbUI(); } }
+
+/* =====================================================
+ * 分享卡片（canvas 生成图片）
+ * ===================================================== */
+async function makeShareCard() {
+  const p = currentDetail;
+  if (!p) return;
+  toast(t('loading'));
+  const W = 1080, H = 1440;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const ctx = c.getContext('2d');
+  // 背景
+  ctx.fillStyle = '#f4f6fb';
+  ctx.fillRect(0, 0, W, H);
+  // 主图卡片
+  const pad = 50;
+  const imgBox = { x: pad, y: pad, w: W-pad*2, h: 900 };
+  ctx.fillStyle = '#fff';
+  roundRect(ctx, imgBox, 28);
+  ctx.fill();
+  // 主图（contain）
+  if (p.images && p.images.length) {
+    const im = await new Promise(r => { const i = new Image(); i.onload = () => r(i); i.onerror = () => r(null); i.src = p.images[0]; });
+    if (im) {
+      const sc = Math.min(imgBox.w/im.width, imgBox.h/im.height);
+      const dw = im.width*sc, dh = im.height*sc;
+      ctx.drawImage(im, imgBox.x+(imgBox.w-dw)/2, imgBox.y+(imgBox.h-dh)/2, dw, dh);
+    }
+  }
+  // 文案区
+  let y = imgBox.y + imgBox.h + 60;
+  // 名称（按语言翻译）
+  let nameText = p.name || '';
+  let descText = p.desc || '';
+  try {
+    if (LANG === 'en') {
+      if (nameText) nameText = await Translate.text(nameText, 'zh-CN', 'en').catch(()=>nameText);
+      if (descText) descText = await Translate.text(descText, 'zh-CN', 'en').catch(()=>descText);
+    }
+  } catch (e) {}
+  ctx.fillStyle = '#1c2333';
+  ctx.font = 'bold 52px -apple-system, "PingFang SC", sans-serif';
+  ctx.fillText(clip(nameText, 16), pad, y);
+  y += 84;
+  // 价格
+  if (p.price) {
+    ctx.fillStyle = '#4f6ef7';
+    ctx.font = 'bold 64px -apple-system, sans-serif';
+    ctx.fillText(`${p.currency||''}${p.price}`, pad, y);
+    y += 76;
+  }
+  // 标签
+  if ((p.tags||[]).length) {
+    ctx.font = '500 30px -apple-system, sans-serif';
+    let x = pad;
+    for (const tag of p.tags.slice(0,4)) {
+      const w = ctx.measureText('#'+tag).width + 36;
+      if (x + w > W - pad) break;
+      ctx.fillStyle = '#eaf0ff';
+      roundRect(ctx, { x, y: y-36, w, h: 48 }, 24);
+      ctx.fill();
+      ctx.fillStyle = '#4f6ef7';
+      ctx.fillText('#'+tag, x+18, y);
+      x += w + 14;
+    }
+    y += 66;
+  }
+  // 地点/时间
+  ctx.fillStyle = '#8a93a6';
+  ctx.font = '28px -apple-system, sans-serif';
+  const meta1 = (p.location ? '📍 '+p.location : '');
+  const meta2 = '🕐 ' + formatTime(p.createdAt);
+  if (meta1) { ctx.fillText(clip(meta1, 26), pad, y); y += 44; }
+  ctx.fillText(meta2, pad, y);
+  // 底部品牌条
+  ctx.fillStyle = '#1c2333';
+  ctx.fillRect(0, H-90, W, 90);
+  ctx.fillStyle = '#fff';
+  ctx.font = '600 32px -apple-system, sans-serif';
+  ctx.fillText('📦 ' + t('appTitle'), pad, H-36);
+  // 导出
+  c.toBlob((blob) => {
+    download(blob, `share-${p.id}.png`);
+    toast(t('shareDone'));
+  }, 'image/png');
+  function clip(s, n) { s = String(s); return s.length > n ? s.slice(0, n) + '…' : s; }
+}
+function roundRect(ctx, r, rad) {
+  ctx.beginPath();
+  ctx.moveTo(r.x+rad, r.y);
+  ctx.arcTo(r.x+r.w, r.y, r.x+r.w, r.y+r.h, rad);
+  ctx.arcTo(r.x+r.w, r.y+r.h, r.x, r.y+r.h, rad);
+  ctx.arcTo(r.x, r.y+r.h, r.x, r.y, rad);
+  ctx.arcTo(r.x, r.y, r.x+r.w, r.y, rad);
+  ctx.closePath();
+}
+
+/* =====================================================
+ * 生成展示图（抠图白底 / 双品同框）
+ * ===================================================== */
+async function showGenImage() {
+  const p = currentDetail;
+  if (!p || !p.images || !p.images.length) return;
+  openActionSheet(t('genTitle'), [
+    { label: '⬜ ' + t('genWhiteBg') + ' · ' + (LANG==='zh'?'快速':'Fast'), onTap: () => runGen('white', 'fast') },
+    { label: '⬜ ' + t('genWhiteBg') + ' · AI', onTap: () => runGen('white', 'ai') },
+    { label: '👥 ' + t('genDouble') + ' · ' + (LANG==='zh'?'快速':'Fast'), onTap: () => runGen('twin', 'fast') },
+    { label: '👥 ' + t('genDouble') + ' · AI', onTap: () => runGen('twin', 'ai') }
+  ]);
+}
+async function runGen(kind, mode) {
+  const p = currentDetail;
+  const src = p.images[detailIndex] || p.images[0];
+  toast(t('genDoing'));
+  try {
+    let cut;
+    if (mode === 'ai') {
+      try { cut = await ImageGen.cutoutAI(src); }
+      catch (e) {
+        toast(LANG==='zh' ? 'AI 模型加载失败，已改用快速抠图' : 'AI failed, using fast cutout');
+        cut = await ImageGen.cutoutFast(src);
+      }
+    } else {
+      cut = await ImageGen.cutoutFast(src);
+    }
+    const out = kind === 'white' ? await ImageGen.whiteBg(cut) : await ImageGen.twinShot(cut);
+    // 预览 + 选择（借 modal，按钮文案自定义）
+    confirmDialog(t('genDone'), '', async () => {
+      // 添加为新图片
+      p.images.push(out);
+      p.updatedAt = Date.now();
+      await dbPut(p);
+      renderGrid();
+      Cloud.pushProduct(p);
+      toast(t('genAdded'));
+      showDetail(p.id);
+    }, true, { okLabel: t('genSaveImg') });
+    $('#modal-text').innerHTML = `<img src="${out}" style="width:100%;border-radius:10px;margin-top:10px;">`;
+  } catch (e) {
+    console.warn(e);
+    toast(t('genFail'));
+  }
+}
+
+/* =====================================================
+ * 比价与重复管理
+ * ===================================================== */
+function findDuplicateGroups() {
+  const groups = new Map();
+  allProducts.forEach(p => {
+    const key = (p.name||'').trim();
+    if (!key) return;
+    if (!groups.has(key)) groups.set(key, []);
+    groups.get(key).push(p);
+  });
+  return [...groups.values()]
+    .filter(g => g.length >= 2)
+    .map(g => g.slice().sort((a,b) => (b.createdAt||0)-(a.createdAt||0)));
+}
+
+function renderDupResult() {
+  const box = $('#dup-result');
+  const groups = findDuplicateGroups();
+  if (groups.length === 0) {
+    box.innerHTML = `<div class="dup-empty">${t('dupNone')}</div>`;
+    box.classList.remove('hidden');
+    return;
+  }
+  let html = `<div class="dup-summary">${t('dupGroups', { n: groups.length })}</div>`;
+  groups.forEach(g => {
+    // 价格对比
+    const withPrice = g.filter(p => !isNaN(parsePriceNum(p.price)));
+    let priceInfo = '';
+    if (withPrice.length >= 2) {
+      const sorted = withPrice.sort((a,b) => parsePriceNum(a.price)-parsePriceNum(b.price));
+      const minP = sorted[0], maxP = sorted[sorted.length-1];
+      const diff = (parsePriceNum(maxP.price) - parsePriceNum(minP.price)).toFixed(2);
+      priceInfo = `<div class="dup-price-info">🟢 ${t('dupLowest')}: ${minP.currency||''}${minP.price} · Δ ${diff}</div>`;
+    }
+    html += `<div class="dup-group">
+      <div class="dup-group-title"><span>${esc(g[0].name)}</span><span class="cnt">${t('dupCount',{n:g.length})}</span></div>
+      ${priceInfo}`;
+    g.forEach(p => {
+      const thumb = p.images && p.images.length ? p.images[0] : null;
+      const isMin = withPrice.length >= 2 && parsePriceNum(p.price) === Math.min(...withPrice.map(x=>parsePriceNum(x.price)));
+      html += `<div class="dup-item" data-id="${p.id}">
+        ${thumb ? `<img src="${thumb}" alt="">` : '<img alt="">'}
+        <div class="di-info">
+          <div class="di-price">${p.price ? esc((p.currency||'')+p.price) : t('priceEmpty')} ${isMin ? `<span class="ph-low">🟢 ${t('dupLowest')}</span>` : ''}</div>
+          <div class="di-meta">${esc(formatTime(p.createdAt))}${p.location ? ' · '+esc(p.location) : ''}</div>
+        </div>
+        <div class="di-btns">
+          <button class="di-btn act-view">${t('view')}</button>
+          <button class="di-btn del act-del">${t('del')}</button>
+        </div>
+      </div>`;
+    });
+    html += `</div>`;
+  });
+  box.innerHTML = html;
+  box.classList.remove('hidden');
+  box.querySelectorAll('.act-view').forEach(b => {
+    b.onclick = () => showDetail(b.closest('.dup-item').dataset.id);
+  });
+  box.querySelectorAll('.act-del').forEach(b => {
+    b.onclick = () => {
+      const id = b.closest('.dup-item').dataset.id;
+      const p = allProducts.find(x => x.id === id);
+      if (!p) return;
+      confirmDialog(t('delConfirmTitle'), t('delConfirmText', { name: p.name }), async () => {
+        await deleteProductHard(p);
+        renderDupResult();
+        toast(t('deletedToast'));
+      });
+    };
+  });
+}
+
+/* 删除产品（本地+云端+文档） */
+async function deleteProductHard(p) {
+  await dbDelete(p.id);
+  for (const d of (p.docs||[])) await Cloud.deleteDoc(d.path).catch(()=>{});
+  await Cloud.pushDelete(p.id);
+  allProducts = allProducts.filter(x => x.id !== p.id);
+  renderChips(); renderGrid(); renderStats();
+}
+
+/* =====================================================
+ * 设置页
+ * ===================================================== */
+function renderStats() {
+  $('#stat-total').textContent = allProducts.length;
+  $('#stat-img').textContent = allProducts.reduce((s,p) => s+(p.images||[]).length, 0);
+  $('#stat-tag').textContent = getAllTags().length;
+}
+
+function renderCloudUI() {
+  const area = $('#cloud-body');
+  const badge = $('#cloud-badge');
+  const setBadge = (txt, on) => {
+    badge.textContent = txt;
+    badge.className = 'cloud-badge ' + (on ? 'on' : 'off');
+  };
+
+  /* 状态一：完整连接（URL+Key+库 都就绪） */
+  if (Cloud.connected()) {
+    setBadge(t('cloudOn'), true);
+    const modeTxt = Cloud.cfg.mode === 'own' ? t('cloudModeOwn') : t('cloudModeShared');
+    area.innerHTML = `
+      <div class="cloud-info-row"><span>${t('cloudLibLabel')}</span><b>${esc(Cloud.cfg.lib)}</b></div>
+      <div class="cloud-info-row"><span></span><small>${modeTxt}</small></div>
+      <div class="sc-desc">${t('cloudInviteShare')}</div>
+      <div class="cloud-btns">
+        <button class="row-btn" id="btn-cloud-sync">🔄 ${t('cloudSyncNow')}</button>
+        <button class="row-btn" id="btn-cloud-copy">📋 ${t('cloudCopied')}</button>
+        <button class="row-btn danger" id="btn-cloud-off">${t('cloudDisconnect')}</button>
+      </div>`;
+    $('#btn-cloud-sync').onclick = () => fullSync(true);
+    $('#btn-cloud-copy').onclick = () => {
+      const txt = Cloud.cfg.lib;
+      if (navigator.clipboard) navigator.clipboard.writeText(txt);
+      toast(t('cloudCopied'));
+    };
+    $('#btn-cloud-off').onclick = () => {
+      Cloud.disconnect();
+      renderCloudUI();
+      toast(t('cloudOff'));
+    };
+    return;
+  }
+
+  setBadge(t('cloudOff'), false);
+
+  /* 状态二：已填 URL/Key（连接过或中断），尚未选库 */
+  if (Cloud.cfg && Cloud.cfg.url && Cloud.cfg.key) {
+    area.innerHTML = `
+      <div class="cloud-lib-choose">
+        <button class="row-btn" id="btn-lib-create">🆕 ${t('cloudMyLib')}</button>
+        <div class="cloud-join">
+          <input class="cloud-input" id="cloud-invite" placeholder="${t('cloudInvitePh')}">
+          <button class="row-btn" id="btn-lib-join">${t('cloudJoin')}</button>
+        </div>
+        <button class="row-btn danger" id="btn-cloud-reset">${t('cloudDisconnect')}</button>
+      </div>`;
+    const ensureConn = async () => {
+      if (!Cloud._client) await Cloud.connect(Cloud.cfg.url, Cloud.cfg.key);
+    };
+    $('#btn-lib-create').onclick = async () => {
+      try {
+        await ensureConn();
+        await Cloud.createLib();
+        toast(t('cloudCopied'));
+        await fullSync(true);
+        renderCloudUI();
+      } catch (e) { toast(e.message || 'Failed'); }
+    };
+    $('#btn-lib-join').onclick = async () => {
+      try {
+        await ensureConn();
+        await Cloud.joinLib($('#cloud-invite').value);
+        await fullSync(true);
+        renderCloudUI();
+      } catch (e) { toast(e.message); }
+    };
+    $('#btn-cloud-reset').onclick = () => { Cloud.disconnect(); renderCloudUI(); };
+    return;
+  }
+
+  /* 状态三：全新，输入 URL/Key */
+  area.innerHTML = `
+    <div class="sc-desc">${t('cloudConfigGuide')}</div>
+    <input class="cloud-input" id="cloud-url" placeholder="${t('cloudUrlPh')}">
+    <input class="cloud-input" id="cloud-key" placeholder="${t('cloudKeyPh')}">
+    <button class="row-btn" id="btn-cloud-connect">${t('cloudConnect')}</button>`;
+  $('#btn-cloud-connect').onclick = async () => {
+    const btn = $('#btn-cloud-connect');
+    btn.disabled = true; btn.textContent = t('cloudSyncing');
+    try {
+      await Cloud.connect($('#cloud-url').value, $('#cloud-key').value);
+      toast('✅ ' + t('cloudOn'));
+      renderCloudUI(); // 进入选库状态
+    } catch (e) {
+      toast(e.message || 'Connect failed');
+      btn.disabled = false; btn.textContent = t('cloudConnect');
+    }
+  };
+}
+
+async function fullSync(verbose) {
+  if (!Cloud.connected()) return;
+  if (verbose) toast(t('cloudSyncing'));
+  try {
+    const res = await Cloud.syncAll(
+      () => allProducts,
+      async (merged) => {
+        allProducts = merged;
+        for (const p of merged) await dbPut(p);
+      }
+    );
+    renderChips(); renderGrid(); renderStats();
+    if (verbose) toast(t('cloudSynced'));
+  } catch (e) {
+    console.warn(e);
+    if (verbose) toast(t('cloudSyncFail'));
+  }
+}
+
+/* =====================================================
+ * Modal / Toast / 弹层
+ * ===================================================== */
+let modalCb = null;
+let modalCancelCb = null;
+/* opts: { okLabel, cancelLabel, onCancel } */
+function confirmDialog(title, text, cb, primary, opts) {
+  opts = opts || {};
+  $('#modal-title').textContent = title;
+  $('#modal-text').innerHTML = text || '';
+  const btn = $('#modal-confirm');
+  btn.classList.toggle('primary', !!primary);
+  $('#modal-confirm').textContent = opts.okLabel || t('ok');
+  $('#modal-cancel').textContent = opts.cancelLabel || t('cancel');
+  modalCb = cb;
+  modalCancelCb = opts.onCancel || null;
+  $('#modal-mask').classList.add('show');
+}
+function closeModal() {
+  $('#modal-mask').classList.remove('show');
+  $('#modal-text').innerHTML = '';
+  modalCb = null;
+  modalCancelCb = null;
+}
+
+/* =====================================================
+ * 数据加载 / 语言切换钩子
+ * ===================================================== */
+async function loadAll() {
+  allProducts = await dbGetAll();
+  renderChips();
+  renderGrid();
+}
+
+window.__onLangChange = function () {
+  renderChips();
+  renderGrid();
+  if (currentDetail && document.getElementById('view-detail').classList.contains('active')) {
+    showDetail(currentDetail.id);
+  }
+  renderCloudUI();
+  renderStats();
+};
+
+/* =====================================================
+ * 事件绑定
+ * ===================================================== */
+function bindEvents() {
+  bindImageInputs();
+  bindDraftAutoSave();
+
+  $('#fab-add').onclick = () => showForm(null);
+  $('#fab-batch').onclick = () => enterBatchMode();
+  $('#btn-sort').onclick = showSortSheet;
+
+  // 批量栏
+  $('#btn-batch-exit').onclick = exitBatchMode;
+  $('#btn-batch-all').onclick = () => {
+    if (batchIds.size === filteredProducts().length) batchIds.clear();
+    else filteredProducts().forEach(p => batchIds.add(p.id));
+    renderGrid();
+  };
+  $('#btn-batch-del').onclick = () => {
+    confirmDialog(t('batchDeleteConfirm'), t('batchDeleteText', { n: batchIds.size }), async () => {
+      const ids = [...batchIds];
+      for (const id of ids) {
+        const p = allProducts.find(x => x.id === id);
+        if (p) await deleteProductHard(p);
+      }
+      toast(t('batchDeleted', { n: ids.length }));
+      exitBatchMode();
+    });
+  };
+  $('#btn-batch-tag').onclick = async () => {
+    // 简易：弹输入
+    const tag = prompt(LANG==='zh' ? '输入要添加的标签：' : 'Enter tag:');
+    if (!tag || !tag.trim()) return;
+    for (const id of batchIds) {
+      const p = allProducts.find(x => x.id === id);
+      if (p) {
+        p.tags = p.tags || [];
+        if (!p.tags.includes(tag.trim())) p.tags.push(tag.trim());
+        p.updatedAt = Date.now();
+        await dbPut(p);
+        Cloud.pushProduct(p);
+      }
+    }
+    toast(t('batchTagAdded', { n: batchIds.size }));
+    renderChips(); renderGrid();
+    exitBatchMode();
+  };
+
+  // 搜索
+  const si = $('#search-input');
+  si.oninput = () => {
+    searchQuery = si.value;
+    $('#search-clear').classList.toggle('hidden', !si.value);
+    renderGrid();
+  };
+  $('#search-clear').onclick = () => { si.value=''; searchQuery=''; $('#search-clear').classList.add('hidden'); renderGrid(); };
+
+  // 表单
+  $('#btn-form-back').onclick = cancelForm;
+  $('#btn-form-save').onclick = saveForm;
+  $('#btn-tag-add').onclick = () => {
+    const v = $('#f-tag-input').value.trim();
+    if (!v) return;
+    if (formTags.includes(v)) { toast(t('tagExists')); return; }
+    formTags.push(v);
+    $('#f-tag-input').value = '';
+    renderFormTags(); saveDraft();
+  };
+  $('#f-tag-input').onkeydown = (e) => { if (e.key==='Enter') { e.preventDefault(); $('#btn-tag-add').click(); } };
+  $('#btn-hist-add').onclick = addHistoryRow;
+  $('#f-hist-price').onkeydown = (e) => { if (e.key==='Enter') { e.preventDefault(); addHistoryRow(); } };
+  $('#doc-file-input').onchange = async (e) => {
+    const f = e.target.files[0];
+    e.target.value = '';
+    if (f) await uploadDocFile(f);
+  };
+
+  // 详情
+  $('#btn-detail-back').onclick = () => showView('view-list');
+  const editCur = () => currentDetail && showForm(currentDetail);
+  $('#btn-detail-edit').onclick = editCur;
+  $('#btn-detail-edit2').onclick = editCur;
+  $('#btn-detail-share').onclick = makeShareCard;
+  $('#btn-detail-gen').onclick = showGenImage;
+  $('#btn-detail-del').onclick = () => {
+    confirmDialog(t('delConfirmTitle'), t('delConfirmText', { name: currentDetail.name }), async () => {
+      await deleteProductHard(currentDetail);
+      currentDetail = null;
+      toast(t('deletedToast'));
+      showView('view-list');
+    });
+  };
+
+  // 设置
+  $('#btn-settings').onclick = () => {
+    renderStats();
+    $('#dup-result').classList.add('hidden');
+    renderCloudUI();
+    showView('view-settings');
+  };
+  $('#btn-settings-back').onclick = () => { showView('view-list'); renderGrid(); };
+  $('#btn-find-dup').onclick = renderDupResult;
+
+  // 语言
+  $('#btn-lang-zh').onclick = () => setLang('zh');
+  $('#btn-lang-en').onclick = () => setLang('en');
+  const refreshLangBtns = () => {
+    $('#btn-lang-zh').classList.toggle('on', LANG==='zh');
+    $('#btn-lang-en').classList.toggle('on', LANG==='en');
+  };
+  window.__onLangChange = (function(orig){ return function(){ orig(); refreshLangBtns(); }; })(window.__onLangChange);
+  refreshLangBtns();
+
+  // 导出
+  $('#btn-export').onclick = () => {
+    const data = { version: 2, exportedAt: Date.now(), products: allProducts };
+    const blob = new Blob([JSON.stringify(data)], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `产品记录备份_${new Date().toISOString().slice(0,10)}.json`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 2000);
+    toast(t('exported'));
+  };
+
+  // 导入
+  $('#btn-import').onclick = () => $('#import-file').click();
+  $('#import-file').onchange = async (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    try {
+      const text = await file.text();
+      const data = JSON.parse(text);
+      const list = data.products || data;
+      if (!Array.isArray(list)) throw new Error('bad');
+      list.forEach(p => { if (!p.id || !p.name) throw new Error('bad'); });
+      confirmDialog(t('importConfirmTitle'), t('importConfirmText', { n: list.length }), async () => {
+        let added = 0, updated = 0;
+        for (const p of list) {
+          const ex = allProducts.find(x => x.id === p.id);
+          if (ex) { Object.assign(ex, p); updated++; } else { allProducts.push(p); added++; }
+          await dbPut(p);
+          Cloud.pushProduct(p);
+        }
+        toast(t('importDone', { a: added, u: updated }));
+        renderChips(); renderGrid(); renderStats();
+      }, true);
+    } catch (err) {
+      toast(t('importFail'));
+    }
+    e.target.value = '';
+  };
+
+  // 清空
+  $('#btn-clear').onclick = () => {
+    confirmDialog(t('clearConfirmTitle'), t('clearConfirmText', { n: allProducts.length }), async () => {
+      await dbClear();
+      allProducts = [];
+      renderChips(); renderGrid(); renderStats();
+      toast(t('clearedToast'));
+    }, true);
+  };
+
+  // 弹层
+  $('#modal-cancel').onclick = () => { const cb = modalCancelCb; closeModal(); if (cb) cb(); };
+  $('#modal-confirm').onclick = () => { const cb = modalCb; closeModal(); if (cb) cb(); };
+  $('#modal-mask').onclick = (e) => { if (e.target === $('#modal-mask')) closeModal(); };
+  $('#sheet-mask').onclick = (e) => { if (e.target === $('#sheet-mask')) closeActionSheet(); };
+
+  // 全屏预览
+  $('#lb-close').onclick = closeLightbox;
+  const lb = $('#lightbox');
+  let ltx = 0, lty = 0;
+  lb.addEventListener('touchstart', (e) => { ltx = e.touches[0].clientX; lty = e.touches[0].clientY; }, { passive: true });
+  lb.addEventListener('touchend', (e) => {
+    const dx = e.changedTouches[0].clientX - ltx;
+    const dy = e.changedTouches[0].clientY - lty;
+    if (Math.abs(dx) > 50 && Math.abs(dx) > Math.abs(dy)) { dx < 0 ? lbNext() : lbPrev(); }
+  }, { passive: true });
+  lb.addEventListener('click', (e) => {
+    if (e.target === lb) { closeLightbox(); return; }
+    if (e.target.tagName === 'IMG') {
+      const x = e.clientX, y = e.clientY, w = window.innerWidth;
+      if (x === 0 && y === 0) { closeLightbox(); return; }
+      if (x < w/3) lbPrev();
+      else if (x > w*2/3) lbNext();
+      else closeLightbox();
+    }
+  });
+
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') { closeModal(); closeActionSheet(); closeLightbox(); }
+    if ($('#lightbox').classList.contains('show')) {
+      if (e.key === 'ArrowLeft') lbPrev();
+      if (e.key === 'ArrowRight') lbNext();
+    }
+  });
+}
+
+/* =====================================================
+ * 启动
+ * ===================================================== */
+(async function init() {
+  Cloud.loadCfg();
+  bindEvents();
+  applyI18n(); // 应用静态文案（含首次进入）
+  try {
+    await openDB();
+    await loadAll();
+  } catch (e) {
+    console.error(e);
+    toast(t('storageErr'));
+  }
+  // 若已配置云端：恢复连接并静默同步
+  if (Cloud.cfg && Cloud.cfg.url && Cloud.cfg.key && Cloud.cfg.lib) {
+    Cloud.connect(Cloud.cfg.url, Cloud.cfg.key)
+      .then(() => fullSync(false))
+      .catch((e) => console.warn('云端连接失败：', e.message));
+  }
+  if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+    navigator.serviceWorker.register('./sw.js').catch(() => {});
+  }
+
+  // 启动后压入锚点帧：确保任何时候左滑都被应用内逻辑吞掉，不直接退出浏览器。
+  // 用 setTimeout 等首屏渲染完再压，避免覆盖初始的加载历史。
+  setTimeout(() => {
+    viewStack = ['view-list'];
+    history.pushState({ anchor: true }, '');
+    history.pushState({ view: 'view-list', stackLen: 1 }, '');
+  }, 300);
+})();
+
+</script>
+</body>
+</html>
