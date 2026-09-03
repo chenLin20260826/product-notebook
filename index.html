@@ -1844,6 +1844,14 @@ function showView(id, skipPush) {
   history.pushState({ view: id, stackLen: viewStack.length }, '');
 }
 
+// 返回语义：把栈回退到目标视图的位置（例如保存/取消表单后回列表），
+// 避免栈无限增长导致左滑"回到已关闭的表单"
+function backView(id) {
+  const idx = viewStack.lastIndexOf(id);
+  if (idx >= 0) viewStack = viewStack.slice(0, idx + 1);
+  showView(id, true);
+}
+
 // 系统返回手势 / 浏览器后退 → 优先在应用内回退，绝不直接退出工作台
 window.addEventListener('popstate', (e) => {
   // 1) 若在全屏图片预览：先关闭预览（不退出）
@@ -2464,7 +2472,7 @@ async function saveForm() {
   clearDraft();
   formUploadedDocs = [];
   toast(t('savedToast'));
-  showView('view-list');
+  backView('view-list');
   renderChips(); renderGrid();
   Cloud.pushProduct(p); // 云端镜像（未连接时静默）
 }
@@ -2475,7 +2483,7 @@ async function cancelForm() {
     await Cloud.deleteDoc(u.path).catch(()=>{});
   }
   formUploadedDocs = [];
-  showView('view-list');
+  backView('view-list');
 }
 
 /* =====================================================
@@ -3174,7 +3182,7 @@ function bindEvents() {
   };
 
   // 详情
-  $('#btn-detail-back').onclick = () => showView('view-list');
+  $('#btn-detail-back').onclick = () => backView('view-list');
   const editCur = () => currentDetail && showForm(currentDetail);
   $('#btn-detail-edit').onclick = editCur;
   $('#btn-detail-edit2').onclick = editCur;
@@ -3185,7 +3193,7 @@ function bindEvents() {
       await deleteProductHard(currentDetail);
       currentDetail = null;
       toast(t('deletedToast'));
-      showView('view-list');
+      backView('view-list');
     });
   };
 
@@ -3196,7 +3204,7 @@ function bindEvents() {
     renderCloudUI();
     showView('view-settings');
   };
-  $('#btn-settings-back').onclick = () => { showView('view-list'); renderGrid(); };
+  $('#btn-settings-back').onclick = () => { backView('view-list'); renderGrid(); };
   $('#btn-find-dup').onclick = renderDupResult;
 
   // 语言
@@ -3329,6 +3337,16 @@ function bindEvents() {
   }, 300);
 })();
 
+</script>
+<script>
+/* PWA 安装兜底注册：确保 Service Worker 一定注册（重复注册无副作用） */
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function (e) {
+      console.warn('SW 注册失败：', e);
+    });
+  });
+}
 </script>
 </body>
 </html>

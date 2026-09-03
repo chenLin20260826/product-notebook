@@ -3,7 +3,7 @@
  * 作用：缓存应用外壳，实现离线可用与快速启动。
  * 数据本身存在 IndexedDB（浏览器本地），不依赖网络。
  * ===================================================== */
-const CACHE_NAME = 'product-notebook-v3.3';
+const CACHE_NAME = 'product-notebook-v3.4';
 const APP_SHELL = [
   './',
   './index.html',
